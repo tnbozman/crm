@@ -6,7 +6,7 @@ Date: 2026-12-03 (UTC). Branch `claude/s1-6a-keycloak-devcontainer`, stacked on 
 
 - A `keycloak` compose service, `quay.io/keycloak/keycloak:26.8.2` (latest 26.8 patch on the registry on 2026-12-03), `start-dev --import-realm`. It publishes no ports, VS Code forwards `keycloak:8080` to localhost only, and its health check asks the management interface for `/health/ready`. The app container waits for it to be healthy.
 - `.devcontainer/keycloak/crm-realm.json`, the `crm` realm as code:
-  - the confidential OIDC client `crm-web`, which allows the authorization code flow only, with PKCE S256, an exact redirect URI `https://localhost:5001/signin-oidc` and a `roles` claim from realm roles;
+  - the confidential OIDC client `crm-web`, which allows the authorization code flow only, with PKCE S256, an exact redirect URI `https://localhost:5001/signin-oidc` (since S1-6b, `/signin-oidc/keycloak-oidc`) and a `roles` claim from realm roles;
   - realm roles equal to `Crm.SharedKernel.Security.Roles`;
   - one synthetic persona per role;
   - self-registration, password reset and email login off;

@@ -143,7 +143,7 @@ Done when: `make doctor` green; the discovery document is reachable; personas ca
 
 Evidence: [docs/evidence/s01/S1-6a-keycloak.md](../evidence/s01/S1-6a-keycloak.md). The realm needs no database: `start-dev` keeps it in its dev file store and re-imports `crm-realm.json` at start.
 
-### S1-6b Access module with ASP.NET Core Identity, external OIDC login only (E2, E47)
+### ✅ S1-6b Access module with ASP.NET Core Identity, external OIDC login only (E2, E47)
 
 Tests first:
 - `FirstExternalSignIn_CreatesUser_WithIssuerAndSubjectAndNoPasswordHash` (the external key is the pair issuer + `sub`, never the email).
@@ -161,6 +161,8 @@ Tests first:
 Implement: `User` model and `AccessDbContext : IdentityDbContext` in schema `access`; `UsersController`, `IUserService`, DTOs and mappers; `SignInManager` external login only; the framework's generic OpenID Connect handler (`Microsoft.AspNetCore.Authentication.OpenIdConnect`), **not** a vendor SDK, registered per entry in `Auth:IdentityProviders` (name, protocol `Oidc`, authority, client ID, secret reference, claim mapper); `IExternalClaimsMapper` with Keycloak and Entra implementations (composition by DI, keyed by provider name); cookie session; `/api/v1/access/me`; user disable and enable by admin (stub UI later). Allowed issuers are an explicit list; for Entra, the tenant check moves into the Entra mapper (S3).
 
 Done when: tests green; ADR-004 updated (Identity features intentionally unused; IdP-agnostic external login; external key = issuer + subject).
+
+Evidence: [docs/evidence/s01/S1-6b-access-oidc.md](../evidence/s01/S1-6b-access-oidc.md); ADR-004 "As built". User disable and enable by an admin, and the security-stamp check that ends a disabled user's live session, are already in S1-10, so they are built there. RP-initiated logout at the IdP comes with the frontend session (S1-9).
 
 Split (~400-line guideline): **S1-6b-1** Access module, users keyed by issuer + subject, claims mappers, no passwords (`ExternalSignInService` and its tests, the migration, `AccessUserCreated`); **S1-6b-2** the OIDC handler per configured provider, startup validation, cookie session, `/api/v1/access/me`, password endpoints absent, the Keycloak integration test and Keycloak in CI.
 

@@ -1,6 +1,6 @@
 # ADR-004: Identity is standards-based and IdP-agnostic
 
-- Status: Proposed (revision 2, December 2026). Accept when S1-6b is done; S2B adds SAML and SCIM.
+- Status: Accepted (revision 2, December 2026; OIDC built in S1-6b). S2B adds SAML and SCIM.
 - Supersedes: the earlier default "ASP.NET Core Identity, external login only, Entra ID only".
 
 ## Context
@@ -22,6 +22,15 @@ The repository is open source and other organisations may run the CRM with their
 ## Identity features intentionally unused
 
 Passwords, lockout counters for passwords, two-factor in the CRM, email confirmation, the Identity API endpoints, registration UI.
+
+## As built (S1-6b)
+
+- The Access module (`src/Modules/Crm.Access/Security`) registers one generic OpenID Connect scheme per `Auth:IdentityProviders` entry, named after the entry, plus the CRM session cookie `crm-session` (cookie `__Host-crm-session`: HttpOnly, Secure, SameSite=Lax, 8 hours sliding). The API never redirects: anonymous calls get 401 and forbidden ones 403.
+- OIDC settings: code flow, query response mode, PKCE, nonce required, issuer = the configured authority, audience = the client ID, no saved tokens, `MapInboundClaims` off, scopes `openid profile email`, per-provider callback `/signin-oidc/{name}`. HTTPS metadata outside Development. Pushed authorization requests are used when the IdP advertises them (Keycloak does).
+- `AuthOptionsValidator` (with `ValidateOnStart`) fails startup on a missing or non-URL authority, missing client ID or secret, an unknown claims mapper or protocol, duplicate names, plain HTTP outside Development, or the Keycloak mapper outside Development.
+- On a validated ID token, `OidcSignInEvents` calls the external sign-in service (issuer + `sub`, never email) and replaces the token principal with the CRM's: user ID, display name, mapped roles, provider and security stamp. Token claims, tokens and email addresses never reach the cookie. Rejections and protocol failures redirect to `/?signInError=<code>` and log `crm.access.sign_in_failed` without the token's details.
+- Endpoints: `GET /api/v1/access/sign-in/{provider}?returnUrl=` (policy `Access:SignIn`, anonymous; local return URLs only), `POST /api/v1/access/sign-out` and `GET /api/v1/access/me` (policy `SignedIn`). No password, registration or Identity API routes exist (tested).
+- Sign-out ends the CRM session only; signing out of the IdP (RP-initiated logout) comes with the frontend session in S1-9. User disable and enable by an admin, and re-checking the security stamp so a disabled user's live session ends, are S1-10.
 
 ## Consequences
 
