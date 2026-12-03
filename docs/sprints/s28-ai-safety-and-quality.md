@@ -1,4 +1,4 @@
-# Sprint 28 — AI safety and quality (27 Dec 2027 – 7 Jan 2028)
+# Sprint 28 — AI safety and quality
 
 **Release**: R6 AI assistant and assurance. **Epics**: E45.
 

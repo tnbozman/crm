@@ -1,4 +1,4 @@
-# Sprint 10 — Deal roles and conflict flags (19 – 30 Apr 2027)
+# Sprint 10 — Deal roles and conflict flags
 
 **Release**: R2 Deals and bids. **Epics**: E11.
 

@@ -1,4 +1,4 @@
-# Sprint 16 — Probity gate, business-unit separation and R3 hardening (12 – 23 Jul 2027)
+# Sprint 16 — Probity gate, business-unit separation and R3 hardening
 
 **Release**: R3 Products, research and probity. **Epics**: E19, E20.
 
