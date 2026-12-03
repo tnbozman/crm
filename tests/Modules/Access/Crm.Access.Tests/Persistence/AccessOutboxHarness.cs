@@ -1,7 +1,9 @@
+using System.Diagnostics.Metrics;
 using Crm.Host.Persistence;
 using Crm.Access.Models;
 using Crm.Access.Persistence;
 using Crm.Access.Persistence.Messaging;
+using Crm.Access.Telemetry;
 using Crm.Mediator;
 using Crm.Mediator.Contracts.Access;
 using Crm.SharedKernel.Security;
@@ -13,13 +15,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Crm.Access.Tests.Persistence;
 
 /// <summary>Adapts the Access outbox, relay and inbox to the shared conformance suite.</summary>
-internal sealed class AccessOutboxHarness(AccessDatabase database, TimeProvider clock) : IOutboxHarness
+internal sealed class AccessOutboxHarness(AccessDatabase database, TimeProvider clock, IMeterFactory meters) : IOutboxHarness
 {
     private const string ConformanceItemName = "Outbox conformance";
 
     public string ConnectionString => database.ConnectionString;
 
     public string Schema => AccessDbContext.Schema;
+
+    public string TelemetryName => AccessTelemetry.Name;
 
     public Task ResetAsync() => database.ResetAsync();
 
@@ -55,7 +59,7 @@ internal sealed class AccessOutboxHarness(AccessDatabase database, TimeProvider 
         await using var services = new ServiceCollection().AddSingleton(publisher).BuildServiceProvider();
         await using var db = database.CreateDbContext();
         var relay = new AccessOutboxRelay(
-            db, services.GetRequiredService<IServiceScopeFactory>(), clock, new PostgresDistributedLock(database.ConnectionString), NullLogger<AccessOutboxRelay>.Instance);
+            db, services.GetRequiredService<IServiceScopeFactory>(), clock, new PostgresDistributedLock(database.ConnectionString), new OutboxMetrics(meters), NullLogger<AccessOutboxRelay>.Instance);
         return await relay.RunOnceAsync(cancellationToken);
     }
 

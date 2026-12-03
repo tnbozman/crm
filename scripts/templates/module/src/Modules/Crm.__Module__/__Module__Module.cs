@@ -25,6 +25,7 @@ public sealed class __Module__Module : IModule
         services.Add__Module__DbContext(configuration);
         services.AddScoped<IOutbox, Outbox>();
         services.AddScoped<IInbox, Inbox>();
+        services.AddSingleton<OutboxMetrics>();
         services.AddScoped<__Module__OutboxRelay>();
         services.AddHostedService<__Module__OutboxRelayService>();
         services.AddScoped<IItemService, ItemService>();

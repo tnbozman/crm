@@ -25,6 +25,7 @@ public sealed class AccessModule : IModule
         services.AddAccessDbContext(configuration);
         services.AddScoped<IOutbox, Outbox>();
         services.AddScoped<IInbox, Inbox>();
+        services.AddSingleton<OutboxMetrics>();
         services.AddScoped<AccessOutboxRelay>();
         services.AddHostedService<AccessOutboxRelayService>();
         services.AddAccessIdentity(configuration);

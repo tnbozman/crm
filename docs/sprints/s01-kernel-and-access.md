@@ -212,7 +212,7 @@ Tests first: admin can list users and disable a user; non-admin cannot; every ch
 
 Evidence: [docs/evidence/s01/S1-10-user-administration.md](../evidence/s01/S1-10-user-administration.md). Roles are not stored: they come from the IdP with each sign-in, so the user list shows none (SCIM groups in S2B). The SPA's Users page stays a placeholder until the user screens; this story is the API.
 
-### S1-11 Retrofit telemetry scaffolding and the lock adapter (E48, E50)
+### ✅ S1-11 Retrofit telemetry scaffolding and the lock adapter (E48, E50)
 
 Added in revision 2 (December 2026), after S1-4 and S1-5 were done. Do it with S2-4 and S2-9 if S1 is already closed.
 
@@ -243,4 +243,18 @@ Start with S1-1: restate it, list the first three tests, write the first failing
 
 ## Retrospective
 
-_(append notes here)_
+2026-12-03. Every story is merged (S1-11 in three PRs: the lock, the telemetry conventions, the relay span and lag gauge). Definition of done: stories ticked; `make verify` green in CI on each PR; Access was scaffolded with `make module-new` and stays in step with the template (outbox drift check); architecture tests run in CI; no password endpoint exists (negative tests); sign-in through Keycloak passes in CI, including the Playwright journeys.
+
+**Went well**
+- Proving each architecture rule on the Sample and Rogue fixtures kept the rules honest: every new rule had to flag Rogue exactly once.
+- The shared outbox conformance suite made the lock retrofit and the relay telemetry safe to change once, in the template, for every module.
+- Splitting large stories (S1-6, S1-9, S1-11) kept PRs reviewable and CI fast to diagnose.
+
+**Changed during the sprint**
+- PostgreSQL replaced SQL Server everywhere (ADR-016, ADR-020); the lock moved behind `IDistributedLock`.
+- Identity moved to open standards with Keycloak locally and Entra ID in production; the idle session limit was set to 15 minutes.
+
+**Carry forward**
+- `make verify` locally needs `dotnet tool restore` before `check-module-new`; CI does it. Consider making `make verify` restore tools itself.
+- The relay span and lag gauge are emitted but not exported until OpenTelemetry is wired in the host (S2-4).
+- Dependabot PRs superseded by the dependency catch-up (#7, #8, #12, #13) still need closing.

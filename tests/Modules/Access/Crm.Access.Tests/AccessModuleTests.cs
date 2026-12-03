@@ -14,10 +14,11 @@ public sealed class AccessModuleTests
     private const string UnusedDatabase = "Host=localhost;Database=unused";
 
     /// <summary>
-    /// Resolved as themselves: the DbContext (services use it directly), the relay (only its hosted service resolves it)
+    /// Resolved as themselves: the DbContext (services use it directly), the relay and its metrics (the relay's alone)
     /// and the OIDC events (the handler resolves its EventsType).
     /// </summary>
-    private static readonly Type[] ConcreteByDesign = [typeof(AccessDbContext), typeof(AccessOutboxRelay), typeof(OidcSignInEvents)];
+    private static readonly Type[] ConcreteByDesign =
+        [typeof(AccessDbContext), typeof(AccessOutboxRelay), typeof(OutboxMetrics), typeof(OidcSignInEvents)];
 
     [Fact]
     public void Module_RegistersEveryServiceByInterface() =>

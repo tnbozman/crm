@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Crm.Mediator;
 using Crm.SharedKernel.Security;
 
@@ -21,7 +22,9 @@ internal sealed class Outbox(AccessDbContext db, IMessageContext messages, ICurr
         var correlationId = messages.CorrelationId == Guid.Empty ? Guid.NewGuid() : messages.CorrelationId;
         var envelope = MessageEnvelope.For(
             integrationEvent, correlationId, messages.CausationId, user.IsAuthenticated ? user.UserId : null, clock);
-        db.OutboxMessages.Add(new OutboxMessage(envelope));
+        // The trace that wrote the message, so the relay's span links back to it (ADR-018).
+        var traceParent = Activity.Current is { IdFormat: ActivityIdFormat.W3C } current ? current.Id : null;
+        db.OutboxMessages.Add(new OutboxMessage(envelope, traceParent));
         return envelope.MessageId;
     }
 }
