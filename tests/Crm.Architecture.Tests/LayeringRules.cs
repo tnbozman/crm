@@ -74,7 +74,7 @@ internal static partial class LayeringRules
 
     private static readonly HashSet<string> ModuleLayout = new(StringComparer.Ordinal)
     {
-        "Controllers", "Services", "Dtos", "Models", "Persistence", "Mapping", "Validation", "Handlers", "Skills",
+        "Controllers", "Services", "Dtos", "Models", "Persistence", "Mapping", "Validation", "Handlers", "Security", "Telemetry", "Skills",
         "Properties", "bin", "obj",
     };
 

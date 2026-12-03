@@ -111,7 +111,7 @@ step "make db-reset and make migrate apply the module's migrations through the M
 [[ -n "${CRM_DB_HOST:-}" && -n "${CRM_DB_PASSWORD:-}" ]] || fail "CRM_DB_HOST and CRM_DB_PASSWORD are not set (the devcontainer and CI set them)"
 reset_output=$("${MAKE[@]}" db-reset DEV_DB="$CHECK_DB" 2>&1) || fail "make db-reset failed"
 echo "$reset_output"
-grep -q "migrated Zzz" <<<"$reset_output" || fail "make db-reset did not migrate Zzz"
+grep -qE "migrated (.*, )?Zzz(,|$)" <<<"$reset_output" || fail "make db-reset did not migrate Zzz"
 [[ "$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'zzz' AND table_name = 'Items'" "$CHECK_DB")" == 1 ]] \
     || fail "zzz.Items does not exist after make db-reset"
 "${MAKE[@]}" migrate DEV_DB="$CHECK_DB" || fail "make migrate on an up-to-date database failed"

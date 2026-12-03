@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Crm.SharedKernel\Crm.SharedKernel.csproj" />
+    <ProjectReference Include="..\Modules\Crm.Access\Crm.Access.csproj" />
   </ItemGroup>
 
   <ItemGroup>

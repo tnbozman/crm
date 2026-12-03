@@ -32,6 +32,18 @@ public sealed class AuthorisationPolicyTests
         (await authorisation.AuthorizeAsync(SignedIn(Roles.Sales, Roles.Finance), adminPolicy)).Succeeded.ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task SignedInPolicy_AllowsAnySignedInUser_AndNoAnonymousCaller()
+    {
+        using var provider = BuildProvider();
+        var policy = await provider.GetRequiredService<IAuthorizationPolicyProvider>().GetPolicyAsync(Policies.SignedIn);
+        var authorisation = provider.GetRequiredService<IAuthorizationService>();
+
+        policy.ShouldNotBeNull();
+        (await authorisation.AuthorizeAsync(SignedIn(), policy)).Succeeded.ShouldBeTrue("a user with no CRM role still sees their own account");
+        (await authorisation.AuthorizeAsync(Anonymous(), policy)).Succeeded.ShouldBeFalse();
+    }
+
     [Theory]
     [InlineData(Roles.Admin)]
     [InlineData(Roles.Sales)]

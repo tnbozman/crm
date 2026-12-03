@@ -127,7 +127,7 @@ Done when: two sample modules exchange a query and an event through the mediator
 
 Evidence: [docs/evidence/s01/S1-5-module-outbox.md](../evidence/s01/S1-5-module-outbox.md); ADR-015. Split into S1-5a (outbox and relay), S1-5b (inbox) and S1-5c (drift check and module exchange). The conformance suite is in `Crm.Testing` without EF Core: each module's test project supplies a harness. The two sample modules (Zzz, Yyy) exist only in `make check-module-new`'s temporary copy, with the fixture in `scripts/checks/module-exchange`, because committed sample messages would sit in the production `Crm.Mediator`. Code lives in each module's `Persistence/Messaging`; tables are `OutboxMessages` and `InboxMessages`. Module API tests use a database with every module migrated. Open: retention of processed rows, and a system identity for subscribers that need to send queries.
 
-### S1-6a Keycloak identity provider in the devcontainer (E47)
+### ✅ S1-6a Keycloak identity provider in the devcontainer (E47)
 
 *As a developer I sign in through a real standards-based IdP locally, with no cloud tenant.*
 
@@ -141,7 +141,9 @@ Implement: the `keycloak` service (`start-dev`, H2 or a `keycloak` database on t
 
 Done when: `make doctor` green; the discovery document is reachable; personas can sign in to the Keycloak account console.
 
-### S1-6b Access module with ASP.NET Core Identity, external OIDC login only (E2, E47)
+Evidence: [docs/evidence/s01/S1-6a-keycloak.md](../evidence/s01/S1-6a-keycloak.md). The realm needs no database: `start-dev` keeps it in its dev file store and re-imports `crm-realm.json` at start.
+
+### ✅ S1-6b Access module with ASP.NET Core Identity, external OIDC login only (E2, E47)
 
 Tests first:
 - `FirstExternalSignIn_CreatesUser_WithIssuerAndSubjectAndNoPasswordHash` (the external key is the pair issuer + `sub`, never the email).
@@ -160,7 +162,11 @@ Implement: `User` model and `AccessDbContext : IdentityDbContext` in schema `acc
 
 Done when: tests green; ADR-004 updated (Identity features intentionally unused; IdP-agnostic external login; external key = issuer + subject).
 
-### S1-7 Dev login (E2)
+Evidence: [docs/evidence/s01/S1-6b-access-oidc.md](../evidence/s01/S1-6b-access-oidc.md); ADR-004 "As built". User disable and enable by an admin, and the security-stamp check that ends a disabled user's live session, are already in S1-10, so they are built there. RP-initiated logout at the IdP comes with the frontend session (S1-9).
+
+Split (~400-line guideline): **S1-6b-1** Access module, users keyed by issuer + subject, claims mappers, no passwords (`ExternalSignInService` and its tests, the migration, `AccessUserCreated`); **S1-6b-2** the OIDC handler per configured provider, startup validation, cookie session, `/api/v1/access/me`, password endpoints absent, the Keycloak integration test and Keycloak in CI.
+
+### ✅ S1-7 Dev login (E2)
 
 Tests first:
 - `DevLogin_InDevelopmentWithFlag_SignsInSelectedPersona`.
@@ -168,6 +174,8 @@ Tests first:
 - `DevLogin_Endpoint_NotMapped_WhenDisabled`.
 
 Implement: personas (Admin, Sales, Delivery, Finance, Auditor, ReadOnly) seeded in dev, with the same names and roles as the Keycloak realm. API tests keep `FakeAuthHandler`; dev login is the fast offline loop; Playwright journeys sign in through Keycloak (S1-9) so the real OIDC flow is under regression test.
+
+Evidence: [docs/evidence/s01/S1-7-dev-login.md](../evidence/s01/S1-7-dev-login.md); ADR-004 "Dev login". Personas are created on their first dev sign-in rather than by a seed step, through the same user store as OIDC sign-ins.
 
 ### S1-8 Security headers and session hardening (E36)
 

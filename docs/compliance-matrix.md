@@ -43,6 +43,7 @@ Statuses: ☐ planned, ◐ in progress, ● implemented with evidence. Update th
 | Module boundaries and layering as executable checks (3.1.1, 3.4.1, 3.13.2) | S1-1 ([evidence](evidence/s01/S1-1-module-contract.md)) |
 | Deny by default, role policies, endpoint policy check (3.1.1, 3.1.2, 3.1.5) | S1-2 ([evidence](evidence/s01/S1-2-current-user-and-authorisation.md)) |
 | Cross-module calls authorised as the user, correlated, logged without payloads (3.1.1, 3.1.2, 3.3.1) | S1-3 ([evidence](evidence/s01/S1-3-mediator.md)) |
+| Standards-based IdP for development without a cloud tenant; realm as code with only synthetic, published values (3.5.1, 3.5.2, 3.13.10) | S1-6a ([evidence](evidence/s01/S1-6a-keycloak.md)) |
 | No local passwords; federated sign-in only | S1-6b, S1-7, S2B-2 |
 | Account lifecycle by SCIM, deprovisioning ends sessions | S2B-3, S2B-4, S3-5, S8 gate |
 | Protocol negative tests (SAML wrapping, replay, audience) | S2B-2, S2B-5, S18-2 |
