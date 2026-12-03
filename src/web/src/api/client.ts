@@ -20,13 +20,29 @@ export class ApiError extends Error {
   }
 }
 
+type UnauthorizedHandler = () => void
+const unauthorizedHandlers = new Set<UnauthorizedHandler>()
+
+/** Calls `handler` whenever the API answers 401, for example after the session's idle timeout. Returns an unsubscribe. */
+export function onUnauthorized(handler: UnauthorizedHandler): () => void {
+  unauthorizedHandlers.add(handler)
+  return () => unauthorizedHandlers.delete(handler)
+}
+
+function fail(status: number): never {
+  if (status === 401) {
+    unauthorizedHandlers.forEach((handler) => handler())
+  }
+  throw new ApiError(status)
+}
+
 /** Typed GET against the CRM API. Paths and response bodies come from the generated OpenAPI types. */
 export async function apiFetch<P extends GetPath>(path: P): Promise<GetResponse<P>> {
   const response = await fetch(new URL(path, window.location.origin), {
     headers: { Accept: 'application/json' },
   })
   if (!response.ok) {
-    throw new ApiError(response.status)
+    fail(response.status)
   }
   return (await response.json()) as GetResponse<P>
 }
@@ -84,7 +100,7 @@ async function send(method: MutationMethod, path: string, body?: unknown): Promi
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) {
-    throw new ApiError(response.status)
+    fail(response.status)
   }
   return response.status === 204 ? undefined : await response.json()
 }

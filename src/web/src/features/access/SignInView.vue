@@ -38,6 +38,9 @@ onMounted(async () => {
 <template>
   <section class="mx-auto max-w-md" aria-labelledby="sign-in-title">
     <h1 id="sign-in-title" class="text-xl font-semibold">Sign in</h1>
+    <p v-if="session.endedAfterIdleMinutes !== undefined" role="status" class="mt-4">
+      Your session ended after {{ session.endedAfterIdleMinutes }} minutes without activity.
+    </p>
     <p v-if="failed" role="alert" class="mt-4">Sign-in is unavailable. Try again shortly.</p>
     <ul v-if="options" class="mt-4 flex flex-col gap-2">
       <li v-for="provider in options.providers" :key="provider.name">
