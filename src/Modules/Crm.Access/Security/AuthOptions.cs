@@ -8,6 +8,9 @@ internal sealed class AuthOptions
 
     public List<IdentityProviderOptions> IdentityProviders { get; init; } = [];
 
+    /// <summary>The offline Development sign-in as a persona (S1-7). Startup fails if it is enabled anywhere else.</summary>
+    public DevLoginOptions DevLogin { get; init; } = new();
+
     public IdentityProviderOptions? Find(string name) =>
         IdentityProviders.Find(p => string.Equals(p.Name, name, StringComparison.Ordinal));
 }
@@ -43,4 +46,10 @@ internal sealed class IdentityProviderOptions
     /// <summary>True when <paramref name="issuer"/> is this provider's issuer (a trailing slash is ignored).</summary>
     public bool IsIssuer(string issuer) =>
         string.Equals(issuer.TrimEnd('/'), Authority.TrimEnd('/'), StringComparison.Ordinal);
+}
+
+/// <summary><c>Auth:DevLogin</c>: off unless a Development launch profile turns it on.</summary>
+internal sealed class DevLoginOptions
+{
+    public bool Enabled { get; init; }
 }

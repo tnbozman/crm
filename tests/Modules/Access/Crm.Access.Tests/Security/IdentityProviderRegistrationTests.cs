@@ -156,6 +156,28 @@ public sealed class IdentityProviderRegistrationTests
             .Message.ShouldContain("Development");
     }
 
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Staging")]
+    [InlineData("Test-Prod")]
+    public void DevLogin_InAnyOtherEnvironment_FailsStartupValidation(string environment)
+    {
+        var settings = new Dictionary<string, string?>(Entra) { ["Auth:DevLogin:Enabled"] = "true" };
+        using var services = Build(settings, environment);
+
+        Should.Throw<OptionsValidationException>(() => services.GetRequiredService<IOptions<AuthOptions>>().Value)
+            .Message.ShouldContain("DevLogin");
+    }
+
+    [Fact]
+    public void DevLogin_InDevelopment_IsAllowed()
+    {
+        var settings = new Dictionary<string, string?>(Keycloak) { ["Auth:DevLogin:Enabled"] = "true" };
+        using var services = Build(settings, Environments.Development);
+
+        services.GetRequiredService<IOptions<AuthOptions>>().Value.DevLogin.Enabled.ShouldBeTrue();
+    }
+
     [Fact]
     public void DuplicateProviderNames_AreRejected()
     {

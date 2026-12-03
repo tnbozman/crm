@@ -50,15 +50,7 @@ internal sealed class OidcSignInEvents(
         switch (result)
         {
             case ExternalSignInResult.SignedIn user:
-                List<Claim> claims =
-                [
-                    new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-                    new(ClaimTypes.Name, user.DisplayName),
-                    new(AccessAuthentication.IdentityProviderClaim, context.Scheme.Name),
-                    new(identity.Value.ClaimsIdentity.SecurityStampClaimType, user.SecurityStamp),
-                    .. user.Roles.Select(role => new Claim(ClaimTypes.Role, role)),
-                ];
-                context.Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, context.Scheme.Name, ClaimTypes.Name, ClaimTypes.Role));
+                context.Principal = SessionPrincipal.Create(user, context.Scheme.Name, identity.Value.ClaimsIdentity.SecurityStampClaimType);
                 break;
             case ExternalSignInResult.Rejected rejected:
                 context.Fail(rejected.Reason);
