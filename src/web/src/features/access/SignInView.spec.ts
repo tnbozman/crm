@@ -5,7 +5,9 @@ import { axeViolations } from '@/test/axe'
 import { renderApp, useSession } from '@/test/render-app'
 import { server } from '@/test/server'
 
-function signInOptions(devPersonas: { username: string; displayName: string; role: string }[] = []) {
+function signInOptions(
+  devPersonas: { username: string; displayName: string; role: string }[] = [],
+) {
   server.use(
     http.get('/api/v1/access/sign-in-options', () =>
       HttpResponse.json({

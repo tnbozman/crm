@@ -49,12 +49,21 @@ onMounted(async () => {
         </a>
       </li>
     </ul>
-    <section v-if="options && options.devPersonas.length > 0" class="mt-8" aria-labelledby="dev-title">
+    <section
+      v-if="options && options.devPersonas.length > 0"
+      class="mt-8"
+      aria-labelledby="dev-title"
+    >
       <h2 id="dev-title" class="text-lg font-semibold">Development personas</h2>
-      <p class="mt-1 text-sm text-slate-700">Development only: sign in without the identity provider.</p>
+      <p class="mt-1 text-sm text-slate-700">
+        Development only: sign in without the identity provider.
+      </p>
       <ul class="mt-2 flex flex-col gap-2">
         <li v-for="persona in options.devPersonas" :key="persona.username">
-          <AppButton :label="`${persona.displayName} (${persona.role})`" @click="signInAs(persona.username)" />
+          <AppButton
+            :label="`${persona.displayName} (${persona.role})`"
+            @click="signInAs(persona.username)"
+          />
         </li>
       </ul>
     </section>
