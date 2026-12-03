@@ -30,3 +30,49 @@ export async function apiFetch<P extends GetPath>(path: P): Promise<GetResponse<
   }
   return (await response.json()) as GetResponse<P>
 }
+
+/** HTTP methods that change state. The host requires the antiforgery token on these (S1-8). */
+export type MutationMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+/** Paths in the generated OpenAPI types that support the given mutation method. */
+export type MutationPath<M extends MutationMethod> = {
+  [P in keyof paths]: paths[P] extends Record<Lowercase<M>, object> ? P : never
+}[keyof paths]
+
+/** The cookie the host sets on safe /api responses; the SPA echoes it in {@link antiforgeryHeader}. */
+export const antiforgeryCookie = '__Host-XSRF-TOKEN'
+export const antiforgeryHeader = 'X-XSRF-TOKEN'
+
+function readCookie(name: string): string | undefined {
+  const prefix = `${name}=`
+  const entry = document.cookie.split('; ').find((c) => c.startsWith(prefix))
+  return entry === undefined ? undefined : decodeURIComponent(entry.slice(prefix.length))
+}
+
+/**
+ * Typed state-changing call against the CRM API. Sends the antiforgery token from the cookie, as the host requires
+ * for requests authenticated by the session cookie. Returns the JSON body, or undefined for 204 No Content.
+ */
+export async function apiSend<M extends MutationMethod>(
+  method: M,
+  path: MutationPath<M>,
+  body?: unknown,
+): Promise<unknown> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  const token = readCookie(antiforgeryCookie)
+  if (token !== undefined) {
+    headers[antiforgeryHeader] = token
+  }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+  const response = await fetch(new URL(path, window.location.origin), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (!response.ok) {
+    throw new ApiError(response.status)
+  }
+  return response.status === 204 ? undefined : await response.json()
+}
