@@ -44,7 +44,20 @@ internal sealed class User : IdentityUser<Guid>
         LastSignInAt = at;
     }
 
-    public void Disable() => IsDisabled = true;
+    /// <summary>
+    /// Stops the user signing in. A new security stamp ends their live sessions (S1-10b), and a new concurrency stamp
+    /// refuses a change based on what was read before this one.
+    /// </summary>
+    public void Disable()
+    {
+        IsDisabled = true;
+        SecurityStamp = Guid.CreateVersion7().ToString("N");
+        ConcurrencyStamp = Guid.CreateVersion7().ToString("N");
+    }
 
-    public void Enable() => IsDisabled = false;
+    public void Enable()
+    {
+        IsDisabled = false;
+        ConcurrencyStamp = Guid.CreateVersion7().ToString("N");
+    }
 }
