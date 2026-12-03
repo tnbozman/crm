@@ -84,7 +84,7 @@ RUN apt-get update && export DEBIAN_FRONTEND=noninteractive \
 
 # Warm the NuGet cache so the first restore is offline-fast.
 # S0: copy Directory.Packages.props and a warm-up project that references every package the plan needs
-# (EF Core, SQL Server provider, Identity, Microsoft.Identity.Web, Microsoft.Extensions.AI,
+# (EF Core, SQL Server provider, Identity, OpenIdConnect and JwtBearer handlers, the ADR-017 SAML library, OpenTelemetry, Microsoft.Extensions.AI,
 # Microsoft.Agents.AI, Microsoft.Agents.AI.OpenAI, Microsoft.Agents.AI.Anthropic, Anthropic,
 # xunit.v3, Shouldly, NSubstitute, Respawn, NetArchTest.Rules, Bogus, Mvc.Testing).
 # Playwright: install Chromium with OS dependencies after the frontend is scaffolded.
@@ -129,6 +129,37 @@ volumes:
 Notes: the `workspaces/crm` path must match `workspaceFolder`; the SA password is for the local container only and never used in Azure; S11 adds a `mailpit` service (ports 1025, 8025). **verify**: the sqlcmd path in the health check for the chosen image.
 
 `.devcontainer/post-create.sh` must: `dotnet tool restore`, `corepack enable`, `pnpm install` in `src/web`, `make hooks`, wait for the database, run `make db-reset`, print `make help`. It must be idempotent.
+
+## 2a. Identity and telemetry services (added December 2026, S1-6a and S2-4)
+
+Two more compose services, following the same rule as `db`: **no published ports**, reached from the app container by service name and from the developer's browser through VS Code port forwarding (localhost only). Pin exact image versions after querying the registry; the values below are examples.
+
+```yaml
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2        # verify the latest 26.x tag
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: *dev-keycloak-password   # development only, public
+      KC_HEALTH_ENABLED: "true"
+      # Issuer must be identical for the browser and the host's back channel. Verify the hostname
+      # options in S1-6a (front channel http://localhost:8080, back channel http://keycloak:8080).
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck: { test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000"], interval: 10s, retries: 20 }
+
+  otel:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:<tag>   # pin the current tag after checking the registry
+    environment:
+      ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"  # dev only; UI forwarded to localhost
+```
+
+- `devcontainer.json` forwards `keycloak:8080` and `otel:18888` and sets `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel:18889` for the app container.
+- `.devcontainer/keycloak/crm-realm.json` is the realm as code: OIDC client `crm-web`, SAML client `crm-saml`, service accounts `crm-scim-sync` and `crm-integration-test`, realm roles matching `Roles`, the SCIM Realm API toggle on, and synthetic personas. `make keycloak-export` writes realm changes back to it.
+- Host configuration for Development (`appsettings.Development.json`, no secrets): `Auth:IdentityProviders` with `keycloak-oidc` and `keycloak-saml` entries. Production configuration names only Entra.
+- `make doctor` checks both services are healthy and the OIDC discovery document is reachable.
+
+New make targets: `event-catalogue`, `event-catalogue-check` (in `verify`), `scim-sync`, `keycloak-export`, `dast`, `check-github`, `verify-release tag=<v>`.
 
 ## 3. Makefile (spec)
 
@@ -367,4 +398,5 @@ Test running: C# Dev Kit Test Explorer runs and debugs xUnit tests; Vitest Explo
 
 - Local: `dotnet user-secrets` for the host; `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` come from the developer's shell through `remoteEnv`. Never committed.
 - Azure: Key Vault references and managed identity only.
+- The repository is public: development-only passwords (SQL Server SA, Keycloak admin, persona passwords, the `crm-web` dev client secret) are published on purpose and must never be reused anywhere else. SAML signing keys for development are generated in post-create and git-ignored.
 - AI package set to install (versions from the feed, not from this file): `Microsoft.Extensions.AI`, `Microsoft.Agents.AI`, `Microsoft.Agents.AI.OpenAI`, `Microsoft.Agents.AI.Anthropic`, the official `Anthropic` SDK (it implements `IChatClient`), and the Azure OpenAI client.

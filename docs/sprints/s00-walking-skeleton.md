@@ -1,4 +1,4 @@
-# Sprint 0 — Walking skeleton (30 Nov – 11 Dec 2026)
+# Sprint 0 — Walking skeleton
 
 **Release**: R0 Foundations. **Epics**: E1 (Azure platform, local part), E4 (build and quality pipeline), E39 (supply chain), E46 (engineering foundations).
 

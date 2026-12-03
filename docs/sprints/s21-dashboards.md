@@ -1,4 +1,4 @@
-# Sprint 21 — Dashboards (20 Sep – 1 Oct 2027)
+# Sprint 21 — Dashboards
 
 **Release**: R5 Reporting and forecasting. **Epics**: E26.
 

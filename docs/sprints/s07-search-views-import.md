@@ -1,4 +1,4 @@
-# Sprint 7 — Search, saved views and CSV import/export (8 – 19 Mar 2027)
+# Sprint 7 — Search, saved views and CSV import/export
 
 **Release**: R1 Core CRM. **Epics**: E9.
 

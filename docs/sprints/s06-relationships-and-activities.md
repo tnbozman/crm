@@ -1,4 +1,4 @@
-# Sprint 6 — Relationships, notes, tasks and timeline (22 Feb – 5 Mar 2027)
+# Sprint 6 — Relationships, notes, tasks and timeline
 
 **Release**: R1 Core CRM. **Epics**: E7, E8.
 

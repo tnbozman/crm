@@ -1,4 +1,4 @@
-# Sprint 4 — Config module and application shell (25 Jan – 5 Feb 2027)
+# Sprint 4 — Config module and application shell
 
 **Release**: R1 Core CRM. **Epics**: E6.
 

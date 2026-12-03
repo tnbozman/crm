@@ -72,6 +72,42 @@ SELECT session_id, program_name FROM sys.dm_exec_sessions WHERE database_id = DB
 
 Module rules (S1-1, ADR-013) run on two sets: the shipped modules (`Crm.Host` `HostModules.All`, messages in `Crm.Mediator.Contracts`, projects in `src/Modules`), which must be clean, and two test-only fixture modules in `tests/Fixtures/Modules` (messages in the stand-in `tests/Fixtures/Fixture.Contracts`). **Sample** obeys every rule; **Rogue** breaks each rule once. Each rule has a `_FlagsRogueOnly` test asserting it reports exactly Rogue's violation, so every rule is proven to fail as well as pass. When you add a module rule, add its violation to Rogue (see `tests/Fixtures/README.md`). The rules live in `ModuleRules` (module project references, message content, visibility, DbContext and schema, handler ownership) and `LayeringRules` (controllers, services, models, DTOs, try/catch, folders). `DbContextModels.Load` builds a module's EF model without a database. `tests/Crm.Host.Tests/EndpointPolicyTests` checks the anonymous allow-list (ADR-011) against the live endpoint table.
 
+## Test strategy and regression
+
+The suite is the regression safety net. Each behaviour is pinned once, at the lowest layer that can prove it, and the right subset runs at every stage.
+
+| Layer (category) | Proves | Typical share | Runs |
+| --- | --- | --- | --- |
+| Unit (no category) | Model invariants, mappers, validators, services with fakes for external boundaries, claims mappers, SCIM filter parser | ~70% | Pre-commit, PR, main, release |
+| Architecture (`Architecture`) | Module boundaries, layering, DI composition, banned APIs, logging rules, endpoint policies | small, fixed set | Pre-commit (via `make lint`), PR |
+| Integration (`Integration`) | Persistence, migrations, query filters, outbox, HTTP behaviour through `WebApplicationFactory`, sign-in against Keycloak, SCIM conformance | ~25% | PR, main, release |
+| Contract snapshots (inside Unit and Integration) | OpenAPI document, generated client, SCIM schemas, integration event payloads, log event schemas | one per contract | PR |
+| Frontend (`make test-web`) | Components, stores, guards, axe checks | per screen | Pre-commit, PR |
+| End to end (Playwright) | The few journeys that cross SPA, host and IdP: sign-in via Keycloak (OIDC and SAML), one CRUD journey per release | under 20 journeys | PR (smoke set), nightly (all) |
+| Security (`Security`) | Negative protocol tests (SAML wrapping, replay, wrong audience), SSRF, scrubber; ZAP baseline in CI | grows with findings | PR, nightly |
+| Performance (`Performance`) | p95 thresholds at 100k records | per journey | Nightly, release |
+| Reference (`ScimReference`, `AiSmoke`) | Our SCIM suite against Keycloak; AI providers with real keys | small | Nightly, manual |
+
+Rules that keep it a regression suite:
+- **Bugs**: reproduce with a failing test first; keep it forever, tagged with the issue number (`[Trait("Issue", "123")]`).
+- **Pen-test and DAST findings**: each high or medium gets a test or a check before the fix (S8-3, S30-1).
+- **Contracts**: snapshot changes are reviewed as API changes. Do not bulk-accept.
+- **Determinism**: inject `TimeProvider` and ID generators; no sleeps (poll with a timeout helper); each test class owns its database.
+- **Flakiness**: a flaky test is a defect fixed in the same sprint. No retries, no skips, no quarantine.
+- **Mutation testing**: run Stryker.NET on `Crm.Mediator`, `Crm.SharedKernel` and the Access module once per release; surviving mutants in security code become tests.
+- **Coverage**: reported on every PR (`make coverage`); a drop on changed lines is raised in review, not gated by a number.
+
+## Observability tests
+
+`Crm.Testing` provides in-memory OpenTelemetry exporters (`TelemetryCapture`) and a log capture. Use them to assert spans, metrics and log events by catalogue name and attributes, never by message text. Every new log event gets a schema snapshot (S2-4).
+
+## Identity tests
+
+- API tests sign in with `FakeAuthHandler` (fast, no IdP).
+- Claims-mapper unit tests use captured token fixtures for Keycloak and Entra (synthetic values only; the repository is public).
+- A small `Integration` set signs in against the devcontainer Keycloak; Playwright journeys use the real redirect flow.
+- SCIM: the conformance suite in `Crm.Testing.Scim` runs against the CRM in CI and against Keycloak's SCIM API nightly (`ScimReference`).
+
 ## Frontend
 
 Vitest, Testing Library and MSW in `src/web` (`make test-web`). Every new screen gets an axe check (`src/web/src/test/axe.ts`). Unmocked requests fail the test (`onUnhandledFrame: 'error'`).

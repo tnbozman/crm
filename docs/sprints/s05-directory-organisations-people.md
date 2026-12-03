@@ -1,4 +1,4 @@
-# Sprint 5 — Directory: organisations and people (8 – 19 Feb 2027)
+# Sprint 5 — Directory: organisations and people
 
 **Release**: R1 Core CRM. **Epics**: E5.
 
