@@ -95,7 +95,7 @@ public sealed class OidcSignInEventsTests(AccessDatabase database) : IClassFixtu
     }
 
     private static TokenValidatedContext TokenValidated(AccessServices access, ClaimsPrincipal token) =>
-        new(new DefaultHttpContext(), Scheme(), access.Get<IOptionsMonitor<OpenIdConnectOptions>>().Get("keycloak-oidc"), token, new AuthenticationProperties());
+        new(new DefaultHttpContext { RequestServices = access.Services }, Scheme(), access.Get<IOptionsMonitor<OpenIdConnectOptions>>().Get("keycloak-oidc"), token, new AuthenticationProperties());
 
     private static AuthenticationScheme Scheme() => new("keycloak-oidc", null, typeof(OpenIdConnectHandler));
 

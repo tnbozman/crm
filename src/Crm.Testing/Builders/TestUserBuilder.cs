@@ -10,6 +10,14 @@ public sealed class TestUserBuilder
     private readonly List<string> roles = [];
     private readonly List<Guid> teamIds = [];
     private readonly List<Guid> businessUnitIds = [];
+    private Guid? id;
+
+    /// <summary>Signs in as an existing user, for endpoints that read the user's own record.</summary>
+    public TestUserBuilder WithId(Guid value)
+    {
+        id = value;
+        return this;
+    }
 
     public TestUserBuilder WithRoles(params string[] names)
     {
@@ -30,5 +38,5 @@ public sealed class TestUserBuilder
     }
 
     public TestUser Build() =>
-        new(faker.Random.Guid(), faker.Name.FullName(), faker.Internet.ExampleEmail(), [.. roles], [.. teamIds], [.. businessUnitIds]);
+        new(id ?? faker.Random.Guid(), faker.Name.FullName(), faker.Internet.ExampleEmail(), [.. roles], [.. teamIds], [.. businessUnitIds]);
 }

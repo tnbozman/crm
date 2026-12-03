@@ -30,5 +30,6 @@ public sealed class AccessModule : IModule
         services.AddAccessIdentity(configuration);
         services.AddAccessAuthentication(configuration);
         services.AddScoped<IExternalSignInService, ExternalSignInService>();
+        services.AddScoped<IAccountService, AccountService>();
     }
 }

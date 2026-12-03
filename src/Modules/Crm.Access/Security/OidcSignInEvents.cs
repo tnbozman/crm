@@ -4,6 +4,7 @@ using Crm.Access.Telemetry;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -14,8 +15,12 @@ namespace Crm.Access.Security;
 /// issuer + subject, and the session principal carries the CRM user ID, display name, mapped roles, provider and security
 /// stamp only. Token claims, tokens and email addresses never reach the cookie.
 /// </summary>
+/// <remarks>
+/// The handler creates its events on every request, before authentication, to see whether the request is its callback.
+/// So the sign-in service is resolved only when a token arrives: resolving it here would fix the request's ICurrentUser
+/// as anonymous before the session is read.
+/// </remarks>
 internal sealed class OidcSignInEvents(
-    IExternalSignInService signIn,
     IOptions<IdentityOptions> identity,
     ILogger<OidcSignInEvents> logger) : OpenIdConnectEvents
 {
@@ -40,6 +45,7 @@ internal sealed class OidcSignInEvents(
             token.FindFirstValue("email"),
             [.. token.Claims]);
 
+        var signIn = context.HttpContext.RequestServices.GetRequiredService<IExternalSignInService>();
         var result = await signIn.SignInAsync(external, context.HttpContext.RequestAborted).ConfigureAwait(false);
         switch (result)
         {

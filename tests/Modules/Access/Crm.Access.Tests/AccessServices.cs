@@ -65,6 +65,9 @@ internal sealed class AccessServices : IAsyncDisposable
         return await request.ServiceProvider.GetRequiredService<IExternalSignInService>().SignInAsync(identity, cancellationToken);
     }
 
+    /// <summary>The test's own scope, as a request's services.</summary>
+    public IServiceProvider Services => scope.ServiceProvider;
+
     public T Get<T>()
         where T : notnull => scope.ServiceProvider.GetRequiredService<T>();
 

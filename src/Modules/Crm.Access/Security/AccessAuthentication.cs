@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,12 +18,17 @@ internal static class AccessAuthentication
 {
     public const string CookieScheme = "crm-session";
 
+    /// <summary>Open to anonymous callers: starting a sign-in. Used only by SessionController.SignIn.</summary>
+    public const string SignInPolicy = "Access:SignIn";
+
     /// <summary>The session claim naming the identity provider the user signed in through.</summary>
     public const string IdentityProviderClaim = "crm:idp";
 
     public static IServiceCollection AddAccessAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<OidcSignInEvents>();
+        // Only the policy: the host adds authorisation itself (AddCrmAuthorization).
+        services.Configure<AuthorizationOptions>(authorization => authorization.AddPolicy(SignInPolicy, policy => policy.RequireAssertion(_ => true)));
         var builder = services.AddAuthentication(CookieScheme).AddCookie(CookieScheme, cookie =>
         {
             cookie.Cookie.Name = "__Host-crm-session";
