@@ -17,6 +17,7 @@ internal sealed class CrmExceptionHandler(IProblemDetailsService problemDetails)
         {
             NotFoundException => StatusCodes.Status404NotFound,
             ForbiddenException => StatusCodes.Status403Forbidden,
+            ConflictException => StatusCodes.Status409Conflict,
             RequestValidationException => StatusCodes.Status400BadRequest,
             _ => null,
         };

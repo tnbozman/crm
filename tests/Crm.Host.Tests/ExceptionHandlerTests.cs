@@ -37,6 +37,18 @@ public sealed class ExceptionHandlerTests(TestHostFactory factory) : IClassFixtu
     }
 
     [Fact]
+    public async Task ConflictException_IsConvertedTo409ProblemDetails()
+    {
+        using var client = factory.CreateSignedInClient("Production");
+
+        using var response = await client.GetAsync(new Uri(TestOnlyController.ConflictPath, UriKind.Relative), TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        response.Content.Headers.ContentType.ShouldNotBeNull().MediaType.ShouldBe("application/problem+json");
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldNotContain("Changed since");
+    }
+
+    [Fact]
     public async Task RequestValidationException_IsConvertedTo400ProblemDetails_WithFieldErrors()
     {
         using var client = factory.CreateSignedInClient("Production");

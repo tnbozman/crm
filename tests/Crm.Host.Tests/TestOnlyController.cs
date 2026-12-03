@@ -14,6 +14,7 @@ public sealed class TestOnlyController : ControllerBase
     public const string MePath = "/api/v1/test-only/me";
     public const string AdminOnlyPath = "/api/v1/test-only/admin-only";
     public const string ForbiddenPath = "/api/v1/test-only/forbidden";
+    public const string ConflictPath = "/api/v1/test-only/conflict";
     public const string InvalidPath = "/api/v1/test-only/invalid";
     public const string ForbiddenWhileWritingPath = "/api/v1/test-only/forbidden-while-writing";
 
@@ -39,6 +40,9 @@ public sealed class TestOnlyController : ControllerBase
     /// <summary>An unexpected failure the exception filter does not handle.</summary>
     [HttpGet("throws")]
     public IActionResult Throws() => throw new InvalidOperationException($"{TestHostFactory.ExceptionDetail} at {Request.Path}");
+
+    [HttpGet("conflict")]
+    public IActionResult Conflicting() => throw new ConflictException($"Changed since it was read at {Request.Path}.");
 
     [HttpGet("forbidden")]
     public IActionResult Forbidden() => throw new ForbiddenException($"Not for this user at {Request.Path}.");
