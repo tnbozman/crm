@@ -39,9 +39,9 @@ The container is deliberately "fat": everything is baked in so a fresh clone is 
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/devcontainers/features/azure-cli:1": {}
   },
-  "forwardPorts": [5000, 5001, 5173, 1433, 8025],
+  "forwardPorts": [5000, 5001, 5173, "db:5432", 8025],
   "remoteEnv": {
-    "CRM_SQL_SERVER": "db",
+    "CRM_DB_HOST": "db",
     "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}",
     "OPENAI_API_KEY": "${localEnv:OPENAI_API_KEY}"
   },
@@ -51,7 +51,7 @@ The container is deliberately "fat": everything is baked in so a fresh clone is 
       "extensions": [
         "ms-dotnettools.csdevkit",
         "ms-dotnettools.csharp",
-        "ms-mssql.mssql",
+        "ms-ossdata.vscode-pgsql",
         "Vue.volar",
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
@@ -77,14 +77,14 @@ The container is deliberately "fat": everything is baked in so a fresh clone is 
 ```dockerfile
 FROM mcr.microsoft.com/devcontainers/dotnet:10.0
 
-# OS tools: make, sqlcmd (pick a working install method in S0), browsers for Playwright, fonts
+# OS tools: make, jq, unzip, psql (postgresql-client), browsers for Playwright, fonts
 RUN apt-get update && export DEBIAN_FRONTEND=noninteractive \
-    && apt-get install -y --no-install-recommends make jq unzip \
+    && apt-get install -y --no-install-recommends make jq unzip postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 # Warm the NuGet cache so the first restore is offline-fast.
 # S0: copy Directory.Packages.props and a warm-up project that references every package the plan needs
-# (EF Core, SQL Server provider, Identity, OpenIdConnect and JwtBearer handlers, the ADR-017 SAML library, OpenTelemetry, Microsoft.Extensions.AI,
+# (EF Core, Npgsql provider, Identity, OpenIdConnect and JwtBearer handlers, the ADR-017 SAML library, OpenTelemetry, Microsoft.Extensions.AI,
 # Microsoft.Agents.AI, Microsoft.Agents.AI.OpenAI, Microsoft.Agents.AI.Anthropic, Anthropic,
 # xunit.v3, Shouldly, NSubstitute, Respawn, NetArchTest.Rules, Bogus, Mvc.Testing).
 # Playwright: install Chromium with OS dependencies after the frontend is scaffolded.
@@ -107,26 +107,24 @@ services:
       db:
         condition: service_healthy
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: postgres:18
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "Dev_Only_Passw0rd!"   # development container only
-    ports:
-      - "1433:1433"
+      POSTGRES_PASSWORD: *dev-db-password   # development container only
+    # no ports: see the note below
     volumes:
-      - sqldata:/var/opt/mssql
+      - pgdata:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -h localhost"]
       interval: 10s
       timeout: 5s
       retries: 10
 volumes:
-  sqldata:
+  pgdata:
 ```
 
-> **Changed in S0-10 (repository made public):** the `db` service publishes **no ports**. The development password is public, so SQL Server is reachable only inside the compose network (`db`) and through VS Code forwarding (`"db:1433"`, localhost-only on the developer's machine). The password is defined once with a YAML anchor and passed to the app container as `CRM_SQL_PASSWORD` (S0-9). `scripts/checks/devcontainer-config.sh` (in `make lint`) enforces this.
+> **Changed in S0-10 (repository made public):** the `db` service publishes **no ports**. The development password is public, so the database is reachable only inside the compose network (`db`) and through VS Code forwarding (`"db:5432"`, localhost-only on the developer's machine). The password is defined once with a YAML anchor and passed to the app container as `CRM_DB_PASSWORD` (S0-9). **Changed December 2026:** the `db` service is PostgreSQL 18 instead of SQL Server (ADR-020). `scripts/checks/devcontainer-config.sh` (in `make lint`) enforces this.
 
-Notes: the `workspaces/crm` path must match `workspaceFolder`; the SA password is for the local container only and never used in Azure; S11 adds a `mailpit` service (ports 1025, 8025). **verify**: the sqlcmd path in the health check for the chosen image.
+Notes: the `workspaces/crm` path must match `workspaceFolder`; the `postgres` password is for the local container only and never used in Azure (Entra authentication there); S11 adds a `mailpit` service (ports 1025, 8025).
 
 `.devcontainer/post-create.sh` must: `dotnet tool restore`, `corepack enable`, `pnpm install` in `src/web`, `make hooks`, wait for the database, run `make db-reset`, print `make help`. It must be idempotent.
 
@@ -214,7 +212,7 @@ dev:             ## backend watch + Vite dev server with proxy
 test-unit:       ## tests that need no database
 	dotnet test $(SLN) -p:SkipFrontend=true --filter "Category!=Integration&Category!=Architecture"
 
-test-int:        ## tests needing SQL Server
+test-int:        ## tests needing PostgreSQL
 	dotnet test $(SLN) -p:SkipFrontend=true --filter "Category=Integration"
 
 test-arch:       ## architecture tests
@@ -249,7 +247,7 @@ db-up:           ## start the dev database service
 	docker compose -f .devcontainer/docker-compose.yml up -d db
 
 db-reset:        ## drop, recreate and migrate the dev database (DEV_DB, default crm)
-	$(MIGRATOR) --reset      # DOTNET_ENVIRONMENT=Development, ConnectionStrings__Crm from CRM_SQL_*
+	$(MIGRATOR) --reset      # DOTNET_ENVIRONMENT=Development, ConnectionStrings__Crm from CRM_DB_*
 
 migrate:         ## apply pending migrations
 	$(MIGRATOR)
@@ -353,17 +351,7 @@ Required tests (S0): after `make build`, `GET /` returns the SPA `index.html`; `
   "eslint.workingDirectories": [{ "directory": "src/web" }],
   "vitest.root": "src/web",
   "tailwindCSS.experimental.classRegex": [["class:\\s*['\"`]([^'\"`]*)['\"`]"]],
-  "files.exclude": { "**/bin": true, "**/obj": true },
-  "mssql.connections": [
-    {
-      "server": "db",
-      "profileName": "crm-dev",
-      "authenticationType": "SqlLogin",
-      "user": "sa",
-      "trustServerCertificate": true,
-      "savePassword": false
-    }
-  ]
+  "files.exclude": { "**/bin": true, "**/obj": true }
 }
 ```
 
@@ -392,11 +380,11 @@ Test running: C# Dev Kit Test Explorer runs and debugs xUnit tests; Vitest Explo
 - `.editorconfig` defines C# style; `dotnet format --verify-no-changes` enforces it.
 - ESLint flat config (`typescript-eslint`, `eslint-plugin-vue`, `eslint-plugin-tailwindcss` if compatible), Prettier with `prettier-plugin-tailwindcss`.
 - `.githooks/pre-commit` runs `make lint` and `make test-unit`; `.githooks/pre-push` runs `make verify`.
-- CI (`.github/workflows/ci.yml`) runs `make verify` inside the devcontainer image or an equivalent job, with a SQL Server service container and `CRM_SQL_SERVER` set.
+- CI (`.github/workflows/ci.yml`) runs `make verify` inside the devcontainer image or an equivalent job, with a PostgreSQL 18 container and `CRM_DB_HOST` set.
 
 ## 7. Secrets and AI keys
 
 - Local: `dotnet user-secrets` for the host; `ANTHROPIC_API_KEY` and `OPENAI_API_KEY` come from the developer's shell through `remoteEnv`. Never committed.
 - Azure: Key Vault references and managed identity only.
-- The repository is public: development-only passwords (SQL Server SA, Keycloak admin, persona passwords, the `crm-web` dev client secret) are published on purpose and must never be reused anywhere else. SAML signing keys for development are generated in post-create and git-ignored.
+- The repository is public: development-only passwords (PostgreSQL `postgres` user, Keycloak admin, persona passwords, the `crm-web` dev client secret) are published on purpose and must never be reused anywhere else. SAML signing keys for development are generated in post-create and git-ignored.
 - AI package set to install (versions from the feed, not from this file): `Microsoft.Extensions.AI`, `Microsoft.Agents.AI`, `Microsoft.Agents.AI.OpenAI`, `Microsoft.Agents.AI.Anthropic`, the official `Anthropic` SDK (it implements `IChatClient`), and the Azure OpenAI client.

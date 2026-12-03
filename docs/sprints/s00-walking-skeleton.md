@@ -1,5 +1,7 @@
 # Sprint 0 — Walking skeleton
 
+> **Changed 2026-12-03 (ADR-020):** SQL Server was replaced by PostgreSQL 18. Where this sprint says SQL Server, `sqlcmd`, `CRM_SQL_*` or the MSSQL extension, read PostgreSQL, `psql`, `CRM_DB_*` and the PostgreSQL extension. The stories and evidence are kept as delivered.
+
 **Release**: R0 Foundations. **Epics**: E1 (Azure platform, local part), E4 (build and quality pipeline), E39 (supply chain), E46 (engineering foundations).
 
 ## Goal

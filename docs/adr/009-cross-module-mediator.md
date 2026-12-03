@@ -19,7 +19,7 @@ That outbox design needed EF Core in `Crm.Platform` (a shared interceptor, share
 4. **Each module owns its outbox, inbox and relay**, in its own project, schema and `DbContext`:
    - `outbox_messages` and `inbox_messages` tables in the module's schema.
    - A `SaveChanges` hook writes outbox rows in the same transaction as the change.
-   - A hosted relay registered by the module reads only that module's outbox through its own `DbContext`, takes `sp_getapplock` on a per-module resource name, calls `IEventPublisher.Publish`, retries with backoff and dead-letters.
+   - A hosted relay registered by the module reads only that module's outbox through its own `DbContext`, takes a per-module lock (`sp_getapplock` when written; a PostgreSQL advisory lock since ADR-020), calls `IEventPublisher.Publish`, retries with backoff and dead-letters.
    - A subscriber records the message ID in its own inbox in the same transaction as its own change, so a redelivered message runs once.
    - The scaffolder (S1-4, extended in S1-5) generates this code from `scripts/templates/module/`. No project shares it at runtime.
 5. **`Crm.Platform` has no EF Core and no persistence code.** It holds `IMediator`, `IEventPublisher`, the message interfaces, the envelope (ID, type, occurred-at, payload JSON, correlation ID, causation ID, originating user ID), the pipeline and handler registration through `IModule`. The S0-9 rule stays unchanged.
@@ -41,7 +41,7 @@ Architecture tests (S1-1 unless noted):
 
 Copied outbox code is kept consistent by:
 
-- a shared conformance suite in `Crm.Platform.Testing` (test code only, never shipped) that each module's test project runs against its own `DbContext`: same-transaction write, publish and mark processed, retry then dead-letter, inbox run-once, single relay under `sp_getapplock`, resume after restart;
+- a shared conformance suite in `Crm.Platform.Testing` (test code only, never shipped) that each module's test project runs against its own `DbContext`: same-transaction write, publish and mark processed, retry then dead-letter, inbox run-once, single relay under the per-module lock, resume after restart;
 - a drift check in `make verify` (`scripts/checks/module-outbox-drift.sh`) comparing each module's outbox files with the template.
 
 ## Consequences

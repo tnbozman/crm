@@ -51,7 +51,7 @@ jobs:
           password="Ci-$(openssl rand -hex 16)"
           echo "::add-mask::$password"
           echo "CRM_DB_PASSWORD=$password" >> "$GITHUB_ENV"
-          docker run -d --name db -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD="$password" postgres:17
+          docker run -d --name db -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD="$password" postgres:18
           for _ in $(seq 1 60); do
             if docker exec db pg_isready -U postgres -h localhost >/dev/null 2>&1; then
               echo "PostgreSQL ready"; exit 0

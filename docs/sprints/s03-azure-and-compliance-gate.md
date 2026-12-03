@@ -10,7 +10,7 @@ The application deploys to a non-production Azure environment through a pipeline
 
 1. Tag a release → the release workflow (S2A-5) attests it; the deploy workflow verifies the attestation, deploys to `test`, runs smoke tests. A tampered artifact is refused.
 2. Sign in to the deployed app with a real Entra account that satisfies Conditional Access (phishing-resistant MFA).
-3. Show: private endpoint to SQL, Entra-only SQL auth, managed identity, TDE, WAF in front, traces and catalogued log events in Application Insights / Log Analytics, an alert firing from a test security event.
+3. Show: private access to Azure Database for PostgreSQL flexible server, Entra-only database authentication, managed identity, encryption at rest (CMK where required), pgaudit logs in the workspace, WAF in front, traces and catalogued log events in Application Insights / Log Analytics, an alert firing from a test security event.
 4a. Assign a user to the CRM enterprise app in Entra: provisioning creates them through SCIM; remove the assignment: they are deactivated.
 4. Restore the database from backup into a scratch server and run the smoke tests against it.
 5. Walk through the gate checklist below with evidence links.
@@ -29,19 +29,19 @@ The application deploys to a non-production Azure environment through a pipeline
 Tests first (`infra/tests`, run in `make verify` and CI):
 - `bicep build` and `bicep lint` pass for all templates.
 - `what-if` against an empty scratch resource group produces the expected resource list (script compares with a committed expectation).
-- Policy-as-code checks (PSRule for Azure, Checkov, or similar) fail on: public network access enabled for SQL, HTTP allowed, TLS below 1.2, missing diagnostic settings, missing tags.
+- Policy-as-code checks (PSRule for Azure, Checkov, or similar) fail on: public network access enabled for the database server, HTTP allowed, TLS below 1.2, missing diagnostic settings, missing tags.
 
-Implement `infra/` Bicep: resource group modules, App Service plan and Web App (Linux or Windows, Always On, health check path, HTTPS only, minimum TLS 1.2, FTP disabled, system-assigned managed identity), Azure SQL server and database (Entra-only authentication, TDE, auditing to Log Analytics, long-term retention), Key Vault (RBAC, purge protection), VNet with private endpoints, private DNS, Front Door or Application Gateway with WAF, Log Analytics workspace, Application Insights, storage for immutable backups and evidence, budgets and tags.
+Implement `infra/` Bicep: resource group modules, App Service plan and Web App (Linux or Windows, Always On, health check path, HTTPS only, minimum TLS 1.2, FTP disabled, system-assigned managed identity), Azure Database for PostgreSQL flexible server, PostgreSQL 18 (Microsoft Entra authentication only, private access, `require_secure_transport`, data encryption with customer-managed keys where required, `pgaudit` and server logs to Log Analytics, geo-redundant backups, ADR-020), Key Vault (RBAC, purge protection), VNet with private endpoints, private DNS, Front Door or Application Gateway with WAF, Log Analytics workspace, Application Insights, storage for immutable backups and evidence, budgets and tags.
 
 ### S3-2 Database access model (E1, E36)
 
-Tests first (post-deploy script `scripts/checks/sql-permissions.sh`):
+Tests first (post-deploy script `scripts/checks/db-permissions.sh`, connecting with Entra tokens):
 - Runtime managed identity can read and write module schemas but cannot `CREATE TABLE`, `ALTER`, or access another module's schema it should not.
 - Runtime identity can only `INSERT` into `audit`.
 - Deployment identity can migrate; it is not used by the app.
-- No SQL logins with passwords exist.
+- No database role can log in with a password (Entra authentication only); `rolsuper` is false for every application role.
 
-Implement `infra/sql/permissions.sql` generated per module list, run by `Crm.Migrator` with `--grants`.
+Implement `infra/db/permissions.sql` generated per module list (schema `USAGE`, table DML, default privileges), run by `Crm.Migrator` with `--grants`; Npgsql gets Entra access tokens for the managed identity through `Azure.Identity` (verify the current Npgsql and Azure.Identity integration at kickoff).
 
 ### S3-3 Pipeline with OIDC and environments (E4, E1)
 
@@ -79,7 +79,7 @@ Implement: Dependabot auto-PRs, weekly rebuild of the base image or runtime stac
 
 Tests first: `scripts/checks/restore-drill.sh` restores the latest backup to a scratch database, runs the smoke tests, records duration and result into `docs/evidence/`.
 
-Implement: point-in-time restore configured, long-term retention, backup copies to immutable storage with a time-based retention lock (decide whether a locked policy is needed for ML3 and what the backup administrators can do), restore runbook.
+Implement: point-in-time restore (35 days) and geo-redundant backup storage on the flexible server; long-term retention through Azure Backup vaulted backups for flexible server in an immutable vault, or `pg_dump` exports to blob storage with a locked time-based retention policy if the vault option does not meet ML3 (verify the service status at kickoff, ADR-020); decide what the backup administrators can do; restore runbook. The drill restores to a new flexible server.
 
 ### S3-9 Gate review and evidence pack (E40)
 
@@ -93,9 +93,9 @@ Implement: evidence index, `docs/compliance-matrix.md` updated with real links, 
 - [ ] Users provisioned and deprovisioned by SCIM from Entra; manual user creation disabled in production
 - [ ] Production `Auth:IdentityProviders` lists Entra only (OIDC); Keycloak and SAML entries absent (startup test)
 - [ ] PIM (just-in-time) for Azure and Entra administration; break-glass accounts tested and monitored
-- [ ] SQL and Key Vault reachable only through private endpoints; no public access
+- [ ] Database server and Key Vault reachable only privately; no public access
 - [ ] Runtime and deployment identities separated; no passwords or long-lived secrets in the pipeline or app settings
-- [ ] Logs from app, SQL, Entra and platform flowing to the central workspace with retention set; alert fired in test
+- [ ] Logs from app, database (pgaudit), Entra and platform flowing to the central workspace with retention set; alert fired in test
 - [ ] Backup restore drill passed; immutable backup copy exists
 - [ ] Dependency, secret, static (CodeQL) and dynamic (ZAP) scans in the pipeline with no unresolved critical findings
 - [ ] Deployed artifact verified against its build-provenance attestation

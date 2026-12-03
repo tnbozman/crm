@@ -19,13 +19,14 @@ services:
         condition: service_healthy
 
   db:
-    image: postgres:17
+    image: postgres:18
     environment:
       POSTGRES_PASSWORD: *dev-db-password
     # No published ports: the development password is public. The app container reaches PostgreSQL as `db`;
     # host tools use VS Code port forwarding ("db:5432" in devcontainer.json), which binds to localhost only.
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # PostgreSQL 18 images keep PGDATA in a versioned folder under /var/lib/postgresql.
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -h localhost"]
       interval: 10s

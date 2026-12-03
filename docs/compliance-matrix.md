@@ -15,7 +15,7 @@ Statuses: ☐ planned, ◐ in progress, ● implemented with evidence. Update th
 | Restrict administrative privileges | Role grants follow IdP groups via SCIM and are audited; repository rulesets and code-owner review on security paths; PIM just-in-time admin; separate runtime/deployment/audit identities; break-glass; admin role in CRM limited and audited | S1, S2, S2A, S2B, S3, S12 | ☐ |
 | Patch operating systems | Inherited from Azure PaaS; track runtime stack versions; devcontainer and runner images refreshed | S3 | ☐ |
 | Multi-factor authentication | Enforced by the production IdP: Entra Conditional Access, phishing-resistant authentication strength for all users including admins and data repository access; the CRM accepts sign-in only from allow-listed IdPs over OIDC or SAML and can require `amr`/`acr` values | S1, S2B, S3 | ☐ |
-| Regular backups | Point-in-time restore, long-term retention, immutable copies, restore drills, break-glass protections on backups | S3, S8, S24, S29 | ☐ |
+| Regular backups | PostgreSQL flexible server point-in-time restore (35 days) with geo-redundant storage, long-term retention in an immutable vault or locked blob storage (ADR-020), restore drills, break-glass protections on backups | S3, S8, S24, S29 | ☐ |
 
 ## NIST SP 800-171 Rev 2 families
 
@@ -23,9 +23,9 @@ Statuses: ☐ planned, ◐ in progress, ● implemented with evidence. Update th
 | --- | --- | --- |
 | 3.1 Access control | Federated sign-in only (OIDC, SAML), SCIM account lifecycle, roles, teams, business-unit filters, least privilege, session limits, private endpoints, permission matrix tests | S1, S2B, S3, S12, S16 |
 | 3.2 Awareness and training | Operations runbook, user guidance (organisation-level), AI usage guidance | S8, S28 |
-| 3.3 Audit and accountability | Audit module, trace IDs on audit entries, OpenTelemetry traces and catalogued log events, central logs, retention, hash chain, alerting on security events | S2, S3, S24 |
+| 3.3 Audit and accountability | Audit module, trace IDs on audit entries, OpenTelemetry traces and catalogued log events, central logs including database audit (pgaudit), retention, hash chain, alerting on security events | S2, S3, S24 |
 | 3.4 Configuration management | Infrastructure as code, repository rulesets as code with drift check, baselines, pipeline-only change, SBOM, licence policy, attested releases, config export | S0, S2A, S3, S29 |
-| 3.5 Identification and authentication | Production SSO by Entra ID over OIDC with SCIM provisioning from Entra (Keycloak dev/CI only; SAML capability tested but not configured), external logins keyed by issuer and subject, MFA enforced by the IdP, no local passwords, services by OAuth 2.0 client credentials (managed identity or app registration in production) | S1, S2B, S3, S18 |
+| 3.5 Identification and authentication | Production SSO by Entra ID over OIDC with SCIM provisioning from Entra (Keycloak dev/CI only; SAML capability tested but not configured), external logins keyed by issuer and subject, MFA enforced by the IdP, no local passwords (database access by Entra authentication only, ADR-020), services by OAuth 2.0 client credentials (managed identity or app registration in production) | S1, S2B, S3, S18 |
 | 3.6 Incident response | Alerts, runbooks, incident procedure, tabletop test | S3, S8, S30 |
 | 3.7 Maintenance | PaaS inherited, maintenance windows, patch SLA | S3 |
 | 3.8 Media protection | Backups encrypted and immutable, export controls, no removable media use | S3, S7 |
@@ -33,7 +33,7 @@ Statuses: ☐ planned, ◐ in progress, ● implemented with evidence. Update th
 | 3.10 Physical protection | Inherited from Azure; evidence from provider attestations | S3 |
 | 3.11 Risk assessment | Vulnerability scanning (CodeQL, dependency review, ZAP DAST), OpenSSF Scorecard, risk register | S0, S2A, S3, S30 |
 | 3.12 Security assessment | System security plan, POA&M, pen tests, independent review | S3, S8, S30 |
-| 3.13 System and communications protection | TLS 1.2+, WAF, private endpoints, TDE with customer-managed keys where required, session protection, AI provider data boundary | S1, S3, S25 |
+| 3.13 System and communications protection | TLS 1.2+, WAF, private endpoints, encryption at rest with customer-managed keys where required (PostgreSQL flexible server data encryption), session protection, AI provider data boundary | S1, S3, S25 |
 | 3.14 System and information integrity | Flaw remediation with regression tests, malware protection at platform level, monitoring (OpenTelemetry, SLOs), input validation, dependency and secret scanning | S0, S2, S2A, S3, S24 |
 
 ## Story-level pointers

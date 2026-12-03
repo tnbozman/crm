@@ -4,7 +4,7 @@ Companion to `CLAUDE.md`. Read before Sprint 0 and whenever a story touches modu
 
 ## 1. Shape
 
-One deployable (Azure App Service) and one Azure SQL database, built from modules (ADR-013). Each module is one class library that owns its code, its endpoints, one EF Core `DbContext` and one SQL schema; no module project references another. The Vue 3 app is built by the .NET build into `Crm.Host/wwwroot` and served by the same host.
+One deployable (Azure App Service) and one Azure Database for PostgreSQL flexible server database, built from modules (ADR-013). Each module is one class library that owns its code, its endpoints, one EF Core `DbContext` and one SQL schema; no module project references another. The Vue 3 app is built by the .NET build into `Crm.Host/wwwroot` and served by the same host.
 
 ```
 src/
@@ -61,7 +61,7 @@ docs/
 ## 2a. Layering inside a module
 
 ```
-HTTP request → Controller → Service → DbContext (Models) → SQL Server
+HTTP request → Controller → Service → DbContext (Models) → PostgreSQL
                   ↑ DTOs in/out          ↑ Models in/out
 ```
 
@@ -107,7 +107,7 @@ The Migrator finds a module's DbContexts among the services `AddServices` regist
 
 - One `DbContext` per module: `HasDefaultSchema("<schema>")`, `MigrationsHistoryTable("__EFMigrationsHistory", "<schema>")`, own migrations assembly.
 - Primary keys are `Guid` (version 7) generated in the application.
-- Every table carries `OwnerTeamId`, `BusinessUnitId` where records are access-controlled, plus `CreatedAt/By`, `UpdatedAt/By`, and a `rowversion` concurrency token.
+- Every table carries `OwnerTeamId`, `BusinessUnitId` where records are access-controlled, plus `CreatedAt/By`, `UpdatedAt/By`, and an optimistic concurrency token (PostgreSQL `xmin`, ADR-020).
 - Custom fields: definitions in `config`; values in an `nvarchar(max)` JSON column on the owning row, validated through a `Crm.Mediator.Contracts.Config` query.
 - Global query filters apply the current user's visibility scope in each DbContext. Negative tests prove another business unit cannot see the row.
 - Outbox, inbox and relay: each module's `Persistence/Messaging`, generated from the template and checked by `module-outbox-drift.sh` (ADR-015).
@@ -128,7 +128,7 @@ There is no other channel between modules: no injected services from another mod
 
 Mediator: `IMediator` (`Send`) and `IEventPublisher` (`Publish`) in `Crm.Mediator`, written in-house. Every `Send` runs a pipeline: correlation, structured logging (type and correlation ID only), validation of the request's data annotations, authorisation as the current user (`[RequiresPolicy]`, otherwise signed in), and audit of permission-relevant reads (S2). `Publish` sets correlation and causation from the envelope. Modules register handlers in `IModule.AddServices` with `AddRequestHandler<T>()` and `AddEventSubscriber<T>()`. Each request type has exactly one handler, in the module that owns it; startup fails otherwise.
 
-Outbox: each module owns `outbox_messages` and `inbox_messages` in its schema, mapped in its own `DbContext`. Outbox rows are written by a `SaveChanges` hook in the same transaction as the change. A hosted relay registered by the module reads only its own outbox, takes `sp_getapplock` on a per-module resource so one instance relays, calls `IMediator.Publish`, retries with backoff, dead-letters, and marks messages done. Subscribers record processed message IDs in their own inbox in the same transaction as their change. The scaffolder generates this code; a conformance suite in `Crm.Testing` and a drift check in `make verify` keep the copies identical.
+Outbox: each module owns `outbox_messages` and `inbox_messages` in its schema, mapped in its own `DbContext`. Outbox rows are written by a `SaveChanges` hook in the same transaction as the change. A hosted relay registered by the module reads only its own outbox, takes a PostgreSQL advisory lock on a per-module key so one instance relays, calls `IMediator.Publish`, retries with backoff, dead-letters, and marks messages done. Subscribers record processed message IDs in their own inbox in the same transaction as their change. The scaffolder generates this code; a conformance suite in `Crm.Testing` and a drift check in `make verify` keep the copies identical.
 
 ## 6. Identity and access (standards-based, ADR-004 revised December 2026)
 
@@ -155,7 +155,7 @@ The CRM is a relying party and SCIM service provider. It trusts identity only th
 
 - MVC controllers per resource under `/api/v1/<module>/<resource>`, one controller class per resource, DTOs in and out, never EF models.
 - OpenAPI generated at build; `make api-client` produces `src/web/src/api/` TypeScript types. CI fails on drift.
-- RFC 9457 problem details through the global exception handler and the problem details service, request validation (data annotations for simple rules, validators for rules needing services) at the boundary, ETag/rowversion for optimistic concurrency.
+- RFC 9457 problem details through the global exception handler and the problem details service, request validation (data annotations for simple rules, validators for rules needing services) at the boundary, ETag/`xmin` for optimistic concurrency.
 - Fallback authorisation policy requires an authenticated user.
 - Anonymous callers get 401 for every `/api` route except `/api/v1/health`, including routes that do not exist, so routes cannot be probed. Signed-in callers get 404 problem details for unknown routes. Opening an endpoint means naming a policy in `HostPolicies` (only `Anonymous`, used by health and the SPA shell fallback), with a test. With controllers, that is `[Authorize(Policy = HostPolicies.Anonymous)]`, not `[AllowAnonymous]` (ADR-011). The built SPA in `wwwroot` is served as public static files.
 - The OpenAPI document is committed at `openapi/Crm.Host.json` and regenerated by `make api-client`.
@@ -173,14 +173,14 @@ The CRM is a relying party and SCIM service provider. It trusts identity only th
 | Layer | Tool | Database |
 | --- | --- | --- |
 | Models (invariants), mappers, validators | xUnit v3, Shouldly | none |
-| Services | xUnit v3, Shouldly, SQL fixture, Respawn | real SQL Server, module schema |
-| Controllers (HTTP behaviour) | `WebApplicationFactory`, fake auth scheme | real SQL Server |
-| Persistence (configurations, migrations, filters) | xUnit v3, SQL fixture | real SQL Server, module schema |
+| Services | xUnit v3, Shouldly, SQL fixture, Respawn | real PostgreSQL, module schema |
+| Controllers (HTTP behaviour) | `WebApplicationFactory`, fake auth scheme | real PostgreSQL |
+| Persistence (configurations, migrations, filters) | xUnit v3, SQL fixture | real PostgreSQL, module schema |
 | Architecture | NetArchTest | none |
 | Frontend unit and component | Vitest, Testing Library, MSW | none |
 | End to end | Playwright (few journeys) | real stack, dev login |
 
-The SQL fixture (`Crm.Testing.SqlFixture`) reads `CRM_SQL_SERVER`, `CRM_SQL_USER` and `CRM_SQL_PASSWORD` (devcontainer: the `db` service; CI: service container). It creates a uniquely named database **per test class** (so parallel classes cannot collide under Respawn) and resets data with Respawn between tests. A module's tests apply its migrations to the fixture database (the scaffolded `<Module>Database` fixture). See `docs/testing.md`.
+The SQL fixture (`Crm.Testing.SqlFixture`) reads `CRM_DB_HOST`, `CRM_DB_USER` and `CRM_DB_PASSWORD` (devcontainer: the `db` service; CI: service container). It creates a uniquely named database **per test class** (so parallel classes cannot collide under Respawn) and resets data with Respawn between tests. A module's tests apply its migrations to the fixture database (the scaffolded `<Module>Database` fixture). See `docs/testing.md`.
 
 ## 10. Decisions to confirm (record outcomes in `docs/adr/`)
 
@@ -200,8 +200,8 @@ The SQL fixture (`Crm.Testing.SqlFixture`) reads `CRM_SQL_SERVER`, `CRM_SQL_USER
 | ADR-012 | Module type visibility | Only the `IModule` class is public in a module implementation; internal controllers discovered in module assemblies (**accepted**, S1-1) |
 | ADR-013 | Project structure | Host, SharedKernel, Mediator (with every cross-module message), one library per module referencing only SharedKernel and Mediator (**accepted**, S1-3) |
 | ADR-014 | Module scaffolding and migrations | `make module-new` templates; the Migrator migrates the DbContexts each module registers; internal migrations, history per schema; reset in Development only (**accepted**, S1-4) |
-| ADR-015 | Module outbox, inbox and relay | `Persistence/Messaging` per module from the template; `sp_getapplock` relay with backoff and dead-letter; inbox per subscriber; EF-free conformance suite in `Crm.Testing`; drift check in `make lint` (**accepted**, S1-5) |
-| ADR-016 | Data access | EF Core only inside modules; SQL Server provider; provider-specific SQL behind adapters; no ODBC in the app; read-only reporting views for ODBC/JDBC clients (S2-9, S23-5) |
+| ADR-015 | Module outbox, inbox and relay | `Persistence/Messaging` per module from the template; advisory-lock relay (`pg_try_advisory_lock`) with backoff and dead-letter; inbox per subscriber; EF-free conformance suite in `Crm.Testing`; drift check in `make lint` (**accepted**, S1-5) |
+| ADR-016 | Data access | EF Core only inside modules; PostgreSQL (Npgsql) provider; provider-specific SQL behind adapters; no ODBC in the app; read-only reporting views for ODBC/JDBC clients (S2-9, S23-5) |
 | ADR-017 | SAML 2.0 library | Chosen by the S2B-1 spike (candidates: Sustainsys.Saml2, ITfoxtec.Identity.Saml2) |
 | ADR-018 | Observability | OpenTelemetry for traces, metrics and logs; `[LoggerMessage]` event catalogue with ID ranges per module; OTLP to the Aspire dashboard in dev, Azure Monitor in production (S2-4) |
 | ADR-019 | Repository governance and release provenance | Rulesets as code, signed commits on `main`, GitHub artifact attestations (build provenance and SBOM) verified before deploy (S2A) |
@@ -233,5 +233,6 @@ Secrets: none in the repository. Azure access from Actions uses OIDC federation;
 ## 13. Data access (ADR-016)
 
 - EF Core is the only data access API in modules. ADO.NET appears only in `Crm.Migrator` and provider adapters.
-- The SQL Server provider serves dev, CI and Azure SQL. Provider-specific features (application locks, `rowversion`, JSON functions, full-text) sit behind small interfaces in `Crm.SharedKernel` with SQL Server implementations registered by the host, so a second provider would mean new adapters and a conformance run, not module rewrites.
+- The PostgreSQL provider (Npgsql) serves dev, CI and Azure Database for PostgreSQL flexible server (ADR-020). Provider-specific features (advisory locks, the `xmin` concurrency token, `jsonb` functions, full-text search) sit behind small interfaces in `Crm.SharedKernel` with PostgreSQL implementations registered by the host, so another provider would mean new adapters and a conformance run, not module rewrites.
+- The clock is `DatabaseTimeProvider`: UTC truncated to microseconds, the precision of `timestamptz`, so timestamps held in memory equal those read back.
 - ODBC is not used inside the application (EF Core has no ODBC provider). External reporting tools connect through the standard ODBC or JDBC drivers to versioned, read-only views in a `reporting_ext` schema built from Reporting projections, with row-level security and Entra-authenticated reporting users (S23-5).

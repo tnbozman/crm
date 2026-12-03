@@ -44,7 +44,7 @@ Done when: projection tested for organisations and people.
 
 Tests first:
 - Benchmark test (category `Integration`, generous thresholds) over 100k synthetic documents: p95 under the limit for `LIKE` prefix search
-- Record the comparison with SQL full-text in ADR-006
+- Record the comparison with PostgreSQL full-text search (`tsvector`, `pg_trgm`) in ADR-006
 - Vitest: debounce, keyboard navigation, grouped results, no-result state
 - Playwright: `/` shortcut opens search
 
