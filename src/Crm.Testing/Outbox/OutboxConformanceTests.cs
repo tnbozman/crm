@@ -238,7 +238,7 @@ public abstract class OutboxConformanceTests : IAsyncLifetime
         {
             InstrumentPublished = (instrument, meterListener) =>
             {
-                if (instrument.Meter.Scope == Meters && instrument.Meter.Name == Harness.TelemetryName && instrument.Name == "outbox.lag")
+                if (ReferenceEquals(instrument.Meter.Scope, Meters) && instrument.Meter.Name == Harness.TelemetryName && instrument.Name == "outbox.lag")
                 {
                     meterListener.EnableMeasurementEvents(instrument);
                 }
