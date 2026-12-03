@@ -14,8 +14,14 @@ WORK=$(mktemp -d)
 CHECK_DB="crm_module_check_$$"
 
 # The dev SQL Server from the devcontainer and CI (CRM_SQL_*); the password goes through the environment, not argv.
+# CI runners no longer ship sqlcmd, so there it runs inside the SQL Server container that ci.yml starts (named sql).
 sql() {
-    SQLCMDPASSWORD="${CRM_SQL_PASSWORD:-}" sqlcmd -C -S "${CRM_SQL_SERVER:-}" -U "${CRM_SQL_USER:-sa}" -b -h -1 -W -Q "SET NOCOUNT ON; $1"
+    if command -v sqlcmd >/dev/null; then
+        SQLCMDPASSWORD="${CRM_SQL_PASSWORD:-}" sqlcmd -C -S "${CRM_SQL_SERVER:-}" -U "${CRM_SQL_USER:-sa}" -b -h -1 -W -Q "SET NOCOUNT ON; $1"
+    else
+        docker exec -e SQLCMDPASSWORD="${CRM_SQL_PASSWORD:-}" sql /opt/mssql-tools18/bin/sqlcmd -C -S localhost \
+            -U "${CRM_SQL_USER:-sa}" -b -h -1 -W -Q "SET NOCOUNT ON; $1"
+    fi
 }
 cleanup() {
     sql "IF DB_ID(N'$CHECK_DB') IS NOT NULL BEGIN ALTER DATABASE [$CHECK_DB] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$CHECK_DB]; END" \
