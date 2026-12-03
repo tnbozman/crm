@@ -60,6 +60,29 @@ jobs:
           done
           docker logs db; exit 1
 
+      # Keycloak with the realm as code, for the OIDC integration tests (S1-6b). The browser-facing issuer is
+      # http://localhost:8080 as in the devcontainer; the admin password is generated per run and unused.
+      - name: Start Keycloak
+        run: |
+          password="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "CRM_KEYCLOAK_URL=http://localhost:8080" >> "$GITHUB_ENV"
+          docker run -d --name keycloak -p 127.0.0.1:8080:8080 \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD="$password" \
+            -e KC_HOSTNAME=http://localhost:8080 -e KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true -e KC_HEALTH_ENABLED=true \
+            -v "$GITHUB_WORKSPACE/.devcontainer/keycloak:/opt/keycloak/data/import:ro" \
+            quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm
+          for _ in $(seq 1 90); do
+            if docker exec keycloak bash -c 'exec 3<>/dev/tcp/localhost/9000 && printf "GET /health/ready HTTP/1.0\r\n\r\n" >&3 && head -1 <&3' 2>/dev/null | grep -q " 200"; then
+              echo "Keycloak ready"; exit 0
+            fi
+            sleep 2
+          done
+          docker logs keycloak; exit 1
+
+      - name: Check the Keycloak realm (every persona signs in with code + PKCE)
+        run: bash scripts/checks/keycloak-signin.sh
+
       - name: Restore
         run: make setup
 
