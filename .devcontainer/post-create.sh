@@ -15,7 +15,7 @@ corepack enable
 
 echo "==> Installing frontend dependencies..."
 if [[ -f "src/web/package.json" ]]; then
-    pnpm --dir src/web install --frozen-lockfile
+    (cd src/web && pnpm install --frozen-lockfile)
 else
     echo "    src/web not yet present — skipping (will run after S0-5)"
 fi

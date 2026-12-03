@@ -34,7 +34,7 @@ doctor:          ## check environment is ready (tools, SQL Server, VS Code confi
 
 setup:           ## restore backend and frontend dependencies
 	dotnet tool restore && dotnet restore $(SLN)
-	pnpm --dir $(WEB) install --frozen-lockfile
+	cd $(WEB) && pnpm install --frozen-lockfile
 
 hooks:           ## install git hooks
 	git config core.hooksPath .githooks
@@ -46,7 +46,7 @@ build-backend:   ## backend only (skip frontend build)
 	dotnet build $(SLN) -c Debug -p:SkipFrontend=true
 
 build-web:       ## frontend only
-	pnpm --dir $(WEB) build
+	cd $(WEB) && pnpm build
 
 run:             ## run the host serving the built frontend (https://localhost:5001)
 	dotnet run --project $(HOST) --launch-profile https
@@ -56,11 +56,11 @@ dev:             ## backend watch (https://localhost:5001) + Vite dev server wit
 	@# If either process exits, wait -n returns and the EXIT trap stops the other.
 	@trap 'kill 0' INT TERM EXIT; \
 	SkipFrontend=true dotnet watch --project $(HOST) --launch-profile https & \
-	pnpm --dir $(WEB) dev & \
+	cd $(WEB) && pnpm dev & \
 	wait -n
 
 dev-web:         ## Vite dev server only (http://localhost:5173; the debugger runs the host)
-	pnpm --dir $(WEB) dev
+	cd $(WEB) && pnpm dev
 
 test-unit:       ## tests that need no database
 	$(TEST) --filter-not-trait "Category=Integration" --filter-not-trait "Category=Architecture"
@@ -72,7 +72,7 @@ test-arch:       ## architecture tests
 	$(TEST) --filter-trait "Category=Architecture"
 
 test-web:        ## Vitest
-	pnpm --dir $(WEB) test --run
+	cd $(WEB) && pnpm test --run
 
 test-e2e:        ## Playwright journeys against the built host
 	$(call todo,S1-9,make test-e2e runs the first Playwright journeys)
@@ -80,26 +80,27 @@ test-e2e:        ## Playwright journeys against the built host
 test: test-unit test-int test-arch test-web   ## everything except e2e
 
 lint: format-check   ## C# format check, ESLint, Prettier check, vue-tsc
+	@bash scripts/checks/pnpm-version.sh
 	@bash scripts/checks/make-targets.sh
 	@bash scripts/checks/vscode-config.sh
 	@bash scripts/checks/ci-config.sh
 	@bash scripts/checks/devcontainer-config.sh
 	@bash scripts/checks/module-outbox-drift.sh
-	pnpm --dir $(WEB) lint
-	pnpm --dir $(WEB) typecheck
+	cd $(WEB) && pnpm lint
+	cd $(WEB) && pnpm typecheck
 
 format:          ## apply formatting
 	dotnet format $(SLN)
-	pnpm --dir $(WEB) format
+	cd $(WEB) && pnpm format
 
 format-check:    ## fail if formatting would change files
 	dotnet format $(SLN) --verify-no-changes
-	pnpm --dir $(WEB) format:check
+	cd $(WEB) && pnpm format:check
 
 api-client:      ## regenerate the OpenAPI document and TypeScript API types
 	dotnet build $(HOST) -p:SkipFrontend=true -p:GenerateOpenApi=true
 	@jq -e '.paths["/api/v1/health"]' $(OPENAPI) >/dev/null || { echo "api-client: $(OPENAPI) missing or does not describe /api/v1/health" >&2; exit 1; }
-	pnpm --dir $(WEB) api:generate
+	cd $(WEB) && pnpm api:generate
 
 api-client-check: api-client   ## fail if generated client differs from committed
 	@git diff --exit-code -- $(OPENAPI) || { echo "api-client-check: $(OPENAPI) is stale; run make api-client and commit it" >&2; exit 1; }
@@ -140,7 +141,7 @@ audit:           ## fail on High/Critical vulnerabilities (NuGet incl. transitiv
 sbom:            ## CycloneDX SBOMs of what ships: artifacts/sbom/{backend,frontend}.cdx.json
 	mkdir -p artifacts/sbom
 	dotnet tool run dotnet-CycloneDX $(HOST)/Crm.Host.csproj -o artifacts/sbom -fn backend.cdx.json -F Json
-	pnpm --dir $(WEB) sbom --sbom-format cyclonedx --prod > artifacts/sbom/frontend.cdx.json
+	cd $(WEB) && pnpm sbom --sbom-format cyclonedx --prod > $(CURDIR)/artifacts/sbom/frontend.cdx.json
 
 check-sbom:      ## produce the SBOMs and check they are valid CycloneDX listing known components
 	@bash scripts/checks/sbom.sh
