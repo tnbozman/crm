@@ -1,4 +1,4 @@
-# Sprint 9 — Deals and pipelines (5 – 16 Apr 2027)
+# Sprint 9 — Deals and pipelines
 
 **Release**: R2 Deals and bids. **Epics**: E10.
 

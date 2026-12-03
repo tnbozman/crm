@@ -1,4 +1,4 @@
-# Sprint 15 — Programmes, grants and the probity register (28 Jun – 9 Jul 2027)
+# Sprint 15 — Programmes, grants and the probity register
 
 **Release**: R3 Products, research and probity. **Epics**: E18, E19.
 

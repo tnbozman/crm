@@ -1,4 +1,4 @@
-# Sprint 29 — Configuration as code and annual assurance (10 – 21 Jan 2028)
+# Sprint 29 — Configuration as code and annual assurance
 
 **Release**: R6 AI assistant and assurance. **Epics**: E34, E41.
 

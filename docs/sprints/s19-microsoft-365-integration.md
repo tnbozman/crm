@@ -1,4 +1,4 @@
-# Sprint 19 — Microsoft 365 integration (23 Aug – 3 Sep 2027)
+# Sprint 19 — Microsoft 365 integration
 
 **Release**: R4 Automation and integration. **Epics**: E23.
 

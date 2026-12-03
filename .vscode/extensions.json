@@ -2,7 +2,7 @@
   "recommendations": [
     "ms-dotnettools.csdevkit",
     "ms-dotnettools.csharp",
-    "ms-mssql.mssql",
+    "ms-ossdata.vscode-pgsql",
     "Vue.volar",
     "dbaeumer.vscode-eslint",
     "esbenp.prettier-vscode",
