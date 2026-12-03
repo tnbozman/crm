@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Cryptography;
 using Crm.Access.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -6,7 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
 using Shouldly;
 using Xunit;
 
@@ -62,6 +66,45 @@ public sealed class IdentityProviderRegistrationTests
         oidc.RequireHttpsMetadata.ShouldBeFalse("Development's Keycloak serves plain HTTP");
         oidc.EventsType.ShouldBe(typeof(OidcSignInEvents));
         oidc.Scope.ShouldBe(["openid", "profile", "email"], ignoreOrder: true);
+    }
+
+    [Theory]
+    [InlineData("crm-web", true)]
+    [InlineData("someone-else", false)]
+    public async Task IdTokenWithWrongAudience_IsRejected(string audience, bool valid)
+    {
+        using var services = Build(Keycloak, Environments.Development);
+        var oidc = services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get("keycloak-oidc");
+        using var rsa = RSA.Create(2048);
+        var key = new RsaSecurityKey(rsa);
+        var parameters = oidc.TokenValidationParameters.Clone();
+        parameters.IssuerSigningKey = key;
+
+        var result = await new JsonWebTokenHandler().ValidateTokenAsync(IdToken(key, audience, nonce: "n-1"), parameters);
+
+        result.IsValid.ShouldBe(valid);
+        if (!valid)
+        {
+            result.Exception.ShouldBeOfType<SecurityTokenInvalidAudienceException>();
+        }
+    }
+
+    [Fact]
+    public void IdTokenWithWrongNonce_IsRejected()
+    {
+        using var services = Build(Keycloak, Environments.Development);
+        var oidc = services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get("keycloak-oidc");
+        using var rsa = RSA.Create(2048);
+        var idToken = IdToken(new RsaSecurityKey(rsa), "crm-web", nonce: "replayed-nonce");
+        var context = new OpenIdConnectProtocolValidationContext
+        {
+            ClientId = "crm-web",
+            Nonce = "this-sign-in's-nonce",
+            ProtocolMessage = new OpenIdConnectMessage { IdToken = idToken, AccessToken = "opaque-access-token" },
+            ValidatedIdToken = new JwtSecurityToken(idToken),
+        };
+
+        Should.Throw<OpenIdConnectProtocolInvalidNonceException>(() => oidc.ProtocolValidator.ValidateTokenResponse(context));
     }
 
     [Fact]
@@ -134,6 +177,21 @@ public sealed class IdentityProviderRegistrationTests
         using var services = Build(Entra, Environments.Production);
 
         services.GetServices<IStartupValidator>().ShouldNotBeEmpty("AddOptions<AuthOptions>().ValidateOnStart() registers a startup validator");
+    }
+
+    private static string IdToken(SecurityKey key, string audience, string nonce)
+    {
+        var now = DateTime.UnixEpoch.AddSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = "http://localhost:8080/realms/crm",
+            Audience = audience,
+            IssuedAt = now,
+            NotBefore = now,
+            Expires = now.AddMinutes(5),
+            Claims = new Dictionary<string, object> { ["sub"] = "subject-1", ["nonce"] = nonce },
+            SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256),
+        });
     }
 
     private static ServiceProvider Build(Dictionary<string, string?> settings, string environment)
