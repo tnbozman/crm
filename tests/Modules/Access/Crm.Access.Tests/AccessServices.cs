@@ -6,6 +6,8 @@ using Crm.SharedKernel.Modules;
 using Crm.Testing.Logging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Logging;
 
 namespace Crm.Access.Tests;
@@ -41,7 +43,9 @@ internal sealed class AccessServices : IAsyncDisposable
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();
         services.AddLogging(b => b.AddProvider(logs).SetMinimumLevel(LogLevel.Trace));
-        // What the host provides to every module: the message context and the current user (anonymous at sign-in).
+        // What the host provides to every module: the environment (Keycloak is allowed only in Development),
+        // the message context and the current user (anonymous at sign-in).
+        services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = Environments.Development });
         services.AddSingleton<IMessageContext>(new TestMessageContext());
         services.AddSingleton<ICurrentUser>(CurrentUser.Anonymous);
         new AccessModule().AddServices(services, configuration);
@@ -60,6 +64,9 @@ internal sealed class AccessServices : IAsyncDisposable
         await using var request = provider.CreateAsyncScope();
         return await request.ServiceProvider.GetRequiredService<IExternalSignInService>().SignInAsync(identity, cancellationToken);
     }
+
+    /// <summary>The test's own scope, as a request's services.</summary>
+    public IServiceProvider Services => scope.ServiceProvider;
 
     public T Get<T>()
         where T : notnull => scope.ServiceProvider.GetRequiredService<T>();
