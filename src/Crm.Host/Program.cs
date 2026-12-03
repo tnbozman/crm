@@ -1,4 +1,5 @@
 using Crm.Host;
+using Crm.Host.Persistence;
 using Crm.Host.Security;
 using Crm.SharedKernel.Errors;
 using Crm.Mediator;
@@ -13,6 +14,7 @@ builder.Services.AddCrmErrorHandling();
 builder.Services.AddOpenApi();
 var modules = new ModuleRegistry(HostModules.All);
 builder.Services.AddCrmClock(); // before the modules, whose TryAdd fallback it replaces
+builder.Services.AddCrmPersistence(builder.Configuration);
 builder.Services.AddModules(modules, builder.Configuration);
 builder.Services.AddMediator(modules);
 

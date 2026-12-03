@@ -1,3 +1,4 @@
+using Crm.Host.Persistence;
 using Crm.__Module__.Models;
 using Crm.__Module__.Persistence;
 using Crm.__Module__.Persistence.Messaging;
@@ -53,7 +54,8 @@ internal sealed class __Module__OutboxHarness(__Module__Database database, TimeP
     {
         await using var services = new ServiceCollection().AddSingleton(publisher).BuildServiceProvider();
         await using var db = database.CreateDbContext();
-        var relay = new __Module__OutboxRelay(db, services.GetRequiredService<IServiceScopeFactory>(), clock, NullLogger<__Module__OutboxRelay>.Instance);
+        var relay = new __Module__OutboxRelay(
+            db, services.GetRequiredService<IServiceScopeFactory>(), clock, new PostgresDistributedLock(database.ConnectionString), NullLogger<__Module__OutboxRelay>.Instance);
         return await relay.RunOnceAsync(cancellationToken);
     }
 
