@@ -13,6 +13,19 @@ updates:
         patterns: ["Microsoft.AspNetCore.*", "Microsoft.Extensions.*"]
       testing:
         patterns: ["xunit*", "Shouldly", "Bogus", "Respawn", "NetArchTest.Rules", "Microsoft.Testing.*"]
+    # The stack is .NET 10 (CLAUDE.md). A new major of these packages targets the next .NET and fails the build there
+    # (for example dotnet-ef 11 and ApiDescription.Server 11); moving to it needs an ADR, not a Dependabot PR.
+    ignore:
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.EntityFrameworkCore*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "dotnet-ef"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /src/web
@@ -27,6 +40,9 @@ updates:
         patterns: ["eslint*", "@eslint/*", "typescript-eslint", "prettier*"]
       test:
         patterns: ["vitest", "@vitest/*", "@testing-library/*", "msw", "jsdom", "axe-core"]
+      # openvue and @openvue/core release together; separate PRs conflict in the lockfile.
+      openvue:
+        patterns: ["openvue", "@openvue/*"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -34,6 +50,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 1
+    groups:
+      # init and analyze must be the same CodeQL version; separate PRs each fail CodeQL.
+      codeql:
+        patterns: ["github/codeql-action/*"]
 
   - package-ecosystem: devcontainers
     directory: /
