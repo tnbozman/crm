@@ -5,6 +5,7 @@ using Crm.__Module__.Persistence.Messaging;
 using Crm.__Module__.Services;
 using Crm.Mediator;
 using Crm.SharedKernel.Modules;
+using Crm.SharedKernel.Time;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -20,7 +21,7 @@ public sealed class __Module__Module : IModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<TimeProvider>(DatabaseTimeProvider.System);
         services.Add__Module__DbContext(configuration);
         services.AddScoped<IOutbox, Outbox>();
         services.AddScoped<IInbox, Inbox>();

@@ -15,11 +15,11 @@ internal static class __Module__Persistence
             configuration.GetConnectionString(ModuleDatabase.ConnectionStringName)
                 ?? throw new InvalidOperationException($"ConnectionStrings:{ModuleDatabase.ConnectionStringName} is not configured.")));
 
-    /// <summary>SQL Server, with the migrations history table in the module's schema.</summary>
+    /// <summary>PostgreSQL (Npgsql), with the migrations history table in the module's schema.</summary>
     public static TBuilder Configure<TBuilder>(TBuilder options, string connectionString)
         where TBuilder : DbContextOptionsBuilder
     {
-        options.UseSqlServer(connectionString, sql => sql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, __Module__DbContext.Schema));
+        options.UseNpgsql(connectionString, sql => sql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, __Module__DbContext.Schema));
         return options;
     }
 }

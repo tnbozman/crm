@@ -1,5 +1,5 @@
 using Crm.Mediator;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using Xunit;
@@ -8,7 +8,7 @@ namespace Crm.Testing.Outbox;
 
 /// <summary>
 /// The outbox, relay and inbox contract every module meets (ADR-009). Written once; each module's test project derives
-/// from it with its own <see cref="IOutboxHarness"/> and a fresh database, and runs it against real SQL Server.
+/// from it with its own <see cref="IOutboxHarness"/> and a fresh database, and runs it against real PostgreSQL.
 /// </summary>
 public abstract class OutboxConformanceTests : IAsyncLifetime
 {
@@ -193,10 +193,10 @@ public abstract class OutboxConformanceTests : IAsyncLifetime
 
     private async Task<List<string>> SchemasHoldingTableAsync(string table)
     {
-        await using var connection = new SqlConnection(Harness.ConnectionString);
+        await using var connection = new NpgsqlConnection(Harness.ConnectionString);
         await connection.OpenAsync(Cancellation);
-        await using var command = new SqlCommand(
-            "SELECT s.name FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id WHERE t.name = @table", connection);
+        await using var command = new NpgsqlCommand(
+            "SELECT table_schema FROM information_schema.tables WHERE table_type = 'BASE TABLE' AND table_name = @table", connection);
         command.Parameters.AddWithValue("@table", table);
         await using var reader = await command.ExecuteReaderAsync(Cancellation);
         var schemas = new List<string>();

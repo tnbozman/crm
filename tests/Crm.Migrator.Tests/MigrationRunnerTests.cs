@@ -15,7 +15,7 @@ public sealed class MigrationRunnerTests
     public async Task RunAsync_ResetOutsideDevelopment_IsRefused(string environment)
     {
         // The server is never contacted: the refusal comes first.
-        var configuration = Configuration("Server=never-contacted;Database=crm");
+        var configuration = Configuration("Host=never-contacted;Database=crm");
 
         var refusal = await Should.ThrowAsync<InvalidOperationException>(() =>
             MigrationRunner.RunAsync([new ProbeModule()], configuration, environment, reset: true, TestContext.Current.CancellationToken));

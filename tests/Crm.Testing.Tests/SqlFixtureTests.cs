@@ -1,5 +1,5 @@
 using Crm.Testing;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Shouldly;
 using Xunit;
 
@@ -21,8 +21,8 @@ public sealed class SqlFixtureTests
         (await DatabaseExistsAsync(first.DatabaseName)).ShouldBeTrue();
         (await DatabaseExistsAsync(second.DatabaseName)).ShouldBeTrue();
 
-        await ExecuteAsync(first.ConnectionString, "CREATE TABLE dbo.Probe (Id int NOT NULL); INSERT dbo.Probe VALUES (1);");
-        (await ScalarAsync(second.ConnectionString, "SELECT OBJECT_ID('dbo.Probe')")).ShouldBe(DBNull.Value);
+        await ExecuteAsync(first.ConnectionString, """CREATE TABLE public."Probe" ("Id" int NOT NULL); INSERT INTO public."Probe" VALUES (1);""");
+        (await ScalarAsync(second.ConnectionString, """SELECT to_regclass('public."Probe"')::text""")).ShouldBe(DBNull.Value);
 
         await Task.WhenAll(first.DisposeAsync().AsTask(), second.DisposeAsync().AsTask());
 
@@ -31,21 +31,21 @@ public sealed class SqlFixtureTests
     }
 
     private static async Task<bool> DatabaseExistsAsync(string name) =>
-        await ScalarAsync(SqlFixture.MasterConnectionString(), $"SELECT DB_ID(N'{name}')") is not DBNull;
+        await ScalarAsync(SqlFixture.MaintenanceConnectionString(), $"SELECT 1 FROM pg_database WHERE datname = '{name}'") is not DBNull;
 
     private static async Task<object> ScalarAsync(string connectionString, string sql)
     {
-        await using var connection = new SqlConnection(connectionString);
+        await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
-        await using var command = new SqlCommand(sql, connection);
+        await using var command = new NpgsqlCommand(sql, connection);
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) ?? DBNull.Value;
     }
 
     private static async Task ExecuteAsync(string connectionString, string sql)
     {
-        await using var connection = new SqlConnection(connectionString);
+        await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
-        await using var command = new SqlCommand(sql, connection);
+        await using var command = new NpgsqlCommand(sql, connection);
         await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 }

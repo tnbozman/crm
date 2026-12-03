@@ -12,7 +12,7 @@ namespace Crm.__Module__.Persistence.Messaging;
 internal sealed partial class __Module__OutboxRelay(
     __Module__DbContext db, IServiceScopeFactory scopes, TimeProvider clock, ILogger<__Module__OutboxRelay> logger)
 {
-    /// <summary>The sp_getapplock resource: one relay per module at a time, across every host instance.</summary>
+    /// <summary>The advisory lock name (hashed to a lock key): one relay per module at a time, across every host instance.</summary>
     public const string LockResource = "crm:outbox-relay:__module__";
 
     public const int BatchSize = 50;
@@ -44,8 +44,8 @@ internal sealed partial class __Module__OutboxRelay(
             }
             finally
             {
-                await ExecuteLockProcedureAsync(
-                    "EXEC sp_releaseapplock @Resource = @resource, @LockOwner = 'Session';", CancellationToken.None).ConfigureAwait(false);
+                await ExecuteLockFunctionAsync("SELECT pg_advisory_unlock(hashtextextended(@resource, 0));", CancellationToken.None)
+                    .ConfigureAwait(false);
             }
         }
         finally
@@ -54,25 +54,19 @@ internal sealed partial class __Module__OutboxRelay(
         }
     }
 
-    /// <summary>sp_getapplock without waiting: 0 or 1 means granted, a negative result means another relay holds it.</summary>
-    private async Task<bool> TryLockAsync(CancellationToken cancellationToken) =>
-        await ExecuteLockProcedureAsync(
-            """
-            DECLARE @result int;
-            EXEC @result = sp_getapplock @Resource = @resource, @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0;
-            SELECT @result;
-            """,
-            cancellationToken).ConfigureAwait(false) >= 0;
+    /// <summary>A session-level PostgreSQL advisory lock, without waiting: false means another relay holds it.</summary>
+    private Task<bool> TryLockAsync(CancellationToken cancellationToken) =>
+        ExecuteLockFunctionAsync("SELECT pg_try_advisory_lock(hashtextextended(@resource, 0));", cancellationToken);
 
-    private async Task<int> ExecuteLockProcedureAsync(string sql, CancellationToken cancellationToken)
+    private async Task<bool> ExecuteLockFunctionAsync(string sql, CancellationToken cancellationToken)
     {
         await using var command = db.Database.GetDbConnection().CreateCommand();
         command.CommandText = sql;
         var resource = command.CreateParameter();
-        resource.ParameterName = "@resource";
+        resource.ParameterName = "resource";
         resource.Value = LockResource;
         command.Parameters.Add(resource);
-        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is int result ? result : 0;
+        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
     }
 
     private async Task<int> PublishDueAsync(CancellationToken cancellationToken)

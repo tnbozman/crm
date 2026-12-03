@@ -1,7 +1,7 @@
-# Development-only SQL Server password, defined once: the db service uses it as the SA password and the app
-# container receives it as CRM_SQL_PASSWORD (make doctor, post-create, Crm.Testing.SqlFixture).
-# Never used outside the devcontainer; Azure uses managed identity (CLAUDE.md security rules).
-x-dev-sql-password: &dev-sql-password "Dev_Only_Passw0rd!"
+# Development-only PostgreSQL password, defined once: the db service uses it for the postgres superuser and the app
+# container receives it as CRM_DB_PASSWORD (make doctor, post-create, Crm.Testing.SqlFixture).
+# Never used outside the devcontainer; Azure uses Microsoft Entra authentication with managed identity (CLAUDE.md).
+x-dev-db-password: &dev-db-password "Dev_Only_Passw0rd!"
 
 services:
   app:
@@ -12,26 +12,25 @@ services:
       - ..:/workspaces/crm:cached
     command: sleep infinity
     environment:
-      CRM_SQL_USER: sa
-      CRM_SQL_PASSWORD: *dev-sql-password
+      CRM_DB_USER: postgres
+      CRM_DB_PASSWORD: *dev-db-password
     depends_on:
       db:
         condition: service_healthy
 
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: postgres:17
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: *dev-sql-password
-    # No published ports: the development password is public. The app container reaches SQL Server as `db`;
-    # host tools use VS Code port forwarding ("db:1433" in devcontainer.json), which binds to localhost only.
+      POSTGRES_PASSWORD: *dev-db-password
+    # No published ports: the development password is public. The app container reaches PostgreSQL as `db`;
+    # host tools use VS Code port forwarding ("db:5432" in devcontainer.json), which binds to localhost only.
     volumes:
-      - sqldata:/var/opt/mssql
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -h localhost"]
       interval: 10s
       timeout: 5s
       retries: 10
 
 volumes:
-  sqldata:
+  pgdata:
