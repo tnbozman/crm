@@ -28,7 +28,7 @@ The module system exists and is enforced by tests. A user signs in through stand
 - S1-8 (security headers) comes before S1-9 (frontend session) because the frontend's antiforgery header, cookie session and Playwright journeys depend on the server-side headers, cookies and antiforgery.
 - S1-4 and S1-6 are expected to be split (~400-line guideline). S1-10, and possibly S1-9's Playwright work, are the candidates to move to S2 if the sprint runs long.
 - Decided at kickoff: cross-module communication only through an in-house `IMediator`; Contracts hold only messages; each module owns its outbox, inbox and relay, so `Crm.Platform` stays free of EF Core and the S0-9 rule is unchanged (ADR-009). S1-1, S1-3 and S1-5 below reflect it.
-- Decision still needed: the idle session limit (S1-9, business owner).
+- Decided 2026-12-03: the idle session limit is 15 minutes (S1-9b, confirmed by the business owner).
 - **Revised 2026-12-03 (open source, standards-based identity).** S1-6 is split into S1-6a (Keycloak in the devcontainer, realm as code) and S1-6b (Access module over generic OIDC). Microsoft.Identity.Web is no longer used; Entra becomes one OIDC configuration in S3. S1-4 and S1-5 were already done, so their additions (template telemetry scaffolding, ADR-018; the database lock behind an interface, ADR-016) are a new follow-up story, S1-11. Order: S1-6a → S1-6b → S1-7 → S1-8 → S1-9 → S1-10 → S1-11.
 
 **Renumbering.** Sprint 0 evidence notes and commits made before the renumbering use the old IDs:
@@ -203,7 +203,7 @@ Implement: session Pinia store, guards, app shell with user menu, sign-out, sess
 Split (~400-line guideline): **S1-9a** sign-in page (`GET /api/v1/access/sign-in-options`: allow-listed providers, and personas when dev login is on), the antiforgery header on mutations, the session store, route guards by session and role, role-aware navigation, the user menu and sign-out; **S1-9b** session expiry (server idle timeout renewed on each request, SPA warning before it, any 401 returns to sign-in); **S1-9c** RP-initiated logout at the IdP and the Playwright journeys through Keycloak.
 
 - ✅ S1-9a. Evidence: [docs/evidence/s01/S1-9a-frontend-session.md](../evidence/s01/S1-9a-frontend-session.md).
-- ✅ S1-9b. Evidence: [docs/evidence/s01/S1-9b-session-expiry.md](../evidence/s01/S1-9b-session-expiry.md). The 15-minute default still needs the business owner to confirm it.
+- ✅ S1-9b. Evidence: [docs/evidence/s01/S1-9b-session-expiry.md](../evidence/s01/S1-9b-session-expiry.md). The business owner confirmed the 15-minute limit on 2026-12-03.
 - ✅ S1-9c. Evidence: [docs/evidence/s01/S1-9c-idp-sign-out-and-journeys.md](../evidence/s01/S1-9c-idp-sign-out-and-journeys.md).
 
 ### S1-10 Role administration API (E2)

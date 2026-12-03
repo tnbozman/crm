@@ -5,7 +5,7 @@ Date: 2026-12-03 (UTC). Branch `claude/s1-9b-session-expiry`, stacked on S1-9a. 
 ## What was built
 
 - **Server idle timeout.**
-  - The CRM session ends `Auth:Session:IdleTimeout` after the last request. The default is 15 minutes, pending confirmation by the business owner.
+  - The CRM session ends `Auth:Session:IdleTimeout` after the last request. The default is 15 minutes, which the business owner confirmed on 2026-12-03.
   - Every authenticated request renews the cookie. The framework's sliding renewal waits until half the window has passed, which would end sessions up to half the window early, so it is turned off.
   - Startup validation refuses a value outside 1 minute to 8 hours.
   - `/api/v1/access/me` returns `idleTimeoutSeconds`, so the SPA uses the server's value rather than a copy.
