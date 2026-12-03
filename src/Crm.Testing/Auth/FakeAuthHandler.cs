@@ -34,6 +34,7 @@ public sealed class FakeAuthHandler(IOptionsMonitor<FakeAuthOptions> options, IL
             .. user.Roles.Select(role => new Claim(ClaimTypes.Role, role)),
             .. user.TeamIds.Select(id => new Claim(CrmClaimTypes.Team, id.ToString())),
             .. user.BusinessUnitIds.Select(id => new Claim(CrmClaimTypes.BusinessUnit, id.ToString())),
+            .. user.OtherClaims.Select(claim => new Claim(claim.Key, claim.Value)),
         ];
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, SchemeName));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, SchemeName)));

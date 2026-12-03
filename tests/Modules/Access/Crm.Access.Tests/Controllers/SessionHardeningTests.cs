@@ -57,6 +57,6 @@ public sealed class SessionHardeningTests(AccessHostDatabase database) : IClassF
 
         using var response = await client.SendAsync(request, Cancellation);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 }

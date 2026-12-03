@@ -214,12 +214,16 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description No Content */
-                204: {
+                /** @description OK */
+                200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "text/plain": components["schemas"]["SignOutResponse"];
+                        "application/json": components["schemas"]["SignOutResponse"];
+                        "text/json": components["schemas"]["SignOutResponse"];
+                    };
                 };
                 /** @description Unauthorized */
                 401: {
@@ -276,6 +280,9 @@ export interface components {
         SignInProviderResponse: {
             name: string;
             displayName: string;
+        };
+        SignOutResponse: {
+            identityProviderSignOutUrl: null | string;
         };
     };
     responses: never;

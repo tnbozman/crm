@@ -18,6 +18,7 @@ public sealed class AccessApiFactory(string connectionString, bool devLogin = fa
     public const string Provider = "keycloak-oidc";
     public const string Authority = "http://localhost:8080/realms/crm";
     public const string AuthorizationEndpoint = Authority + "/protocol/openid-connect/auth";
+    public const string EndSessionEndpoint = Authority + "/protocol/openid-connect/logout";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -39,7 +40,12 @@ public sealed class AccessApiFactory(string connectionString, bool devLogin = fa
             .ConfigureTestServices(services =>
             {
                 services.Configure<OpenIdConnectOptions>(Provider, oidc =>
-                    oidc.Configuration = new OpenIdConnectConfiguration { Issuer = Authority, AuthorizationEndpoint = AuthorizationEndpoint });
+                    oidc.Configuration = new OpenIdConnectConfiguration
+                    {
+                        Issuer = Authority,
+                        AuthorizationEndpoint = AuthorizationEndpoint,
+                        EndSessionEndpoint = EndSessionEndpoint,
+                    });
                 if (clock is not null)
                 {
                     services.AddSingleton(clock);

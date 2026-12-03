@@ -65,13 +65,33 @@ public sealed class SessionControllerTests(AccessHostDatabase database) : IClass
     }
 
     [Fact]
-    public async Task SignOut_WhenSignedIn_EndsTheSession_Returns204()
+    public async Task SignOut_WhenSignedIn_EndsTheSession()
     {
         using var client = factory.CreateClientFor(new TestUserBuilder().WithRoles(Roles.Sales).Build());
 
         using var response = await client.PostAsync(new Uri("/api/v1/access/sign-out", UriKind.Relative), content: null, Cancellation);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        response.Headers.GetValues("Set-Cookie").ShouldContain(c => c.StartsWith("__Host-crm-session=;", StringComparison.Ordinal));
+        var body = (await response.Content.ReadFromJsonAsync<SignOutResponse>(Cancellation)).ShouldNotBeNull();
+        body.IdentityProviderSignOutUrl.ShouldBeNull("a session without an identity provider (dev login, tests) has none to sign out of");
+    }
+
+    [Fact]
+    public async Task SignOut_AfterAnOidcSignIn_ReturnsTheProvidersEndSessionUrl()
+    {
+        var user = new TestUserBuilder().WithRoles(Roles.Sales).WithClaim("crm:idp", AccessApiFactory.Provider).Build();
+        using var client = factory.CreateClientFor(user);
+
+        using var response = await client.PostAsync(new Uri("/api/v1/access/sign-out", UriKind.Relative), content: null, Cancellation);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, "the SPA navigates to the URL itself; a fetch cannot follow a redirect to the IdP");
+        var url = new Uri((await response.Content.ReadFromJsonAsync<SignOutResponse>(Cancellation)).ShouldNotBeNull().IdentityProviderSignOutUrl.ShouldNotBeNull());
+        url.GetLeftPart(UriPartial.Path).ShouldBe(AccessApiFactory.EndSessionEndpoint);
+        var query = QueryHelpers.ParseQuery(url.Query);
+        query["client_id"].ToString().ShouldBe("crm-web");
+        query["post_logout_redirect_uri"].ToString().ShouldEndWith("/signout-callback-oidc/keycloak-oidc");
+        query["state"].ToString().ShouldNotBeNullOrEmpty();
         response.Headers.GetValues("Set-Cookie").ShouldContain(c => c.StartsWith("__Host-crm-session=;", StringComparison.Ordinal));
     }
 
