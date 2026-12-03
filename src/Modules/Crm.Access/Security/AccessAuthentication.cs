@@ -1,9 +1,12 @@
+using System.Security.Claims;
+using Crm.Access.Services;
 using Crm.SharedKernel.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,11 +45,7 @@ internal static class AccessAuthentication
             // the cookie, so the session ends exactly IdleTimeout after the last request. The framework's own sliding
             // renewal waits until half the window has passed, which would end sessions up to half the window early.
             cookie.SlidingExpiration = false;
-            cookie.Events.OnValidatePrincipal = context =>
-            {
-                context.ShouldRenew = true;
-                return Task.CompletedTask;
-            };
+            cookie.Events.OnValidatePrincipal = ValidateSessionAsync;
             cookie.Events.OnRedirectToLogin = context => Status(context, StatusCodes.Status401Unauthorized);
             cookie.Events.OnRedirectToAccessDenied = context => Status(context, StatusCodes.Status403Forbidden);
         });
@@ -68,6 +67,28 @@ internal static class AccessAuthentication
         }
 
         return services;
+    }
+
+    /// <summary>
+    /// Every cookie session request: the user must still be enabled with the session's security stamp (S1-10), so a
+    /// disable ends live sessions on their next request. Then the cookie is renewed for the idle timeout (S1-9b).
+    /// </summary>
+    private static async Task ValidateSessionAsync(CookieValidatePrincipalContext context)
+    {
+        var principal = context.Principal;
+        var stampType = context.HttpContext.RequestServices.GetRequiredService<IOptions<IdentityOptions>>().Value.ClaimsIdentity.SecurityStampClaimType;
+        var current = Guid.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+            && principal?.FindFirstValue(stampType) is { } stamp
+            && await context.HttpContext.RequestServices.GetRequiredService<ISessionValidator>()
+                .IsCurrentAsync(userId, stamp, context.HttpContext.RequestAborted).ConfigureAwait(false);
+        if (!current)
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(CookieScheme).ConfigureAwait(false);
+            return;
+        }
+
+        context.ShouldRenew = true;
     }
 
     private static void Configure(OpenIdConnectOptions oidc, IdentityProviderOptions provider)
