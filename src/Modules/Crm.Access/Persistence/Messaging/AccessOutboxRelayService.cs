@@ -1,3 +1,4 @@
+using Crm.Access.Telemetry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -5,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Crm.Access.Persistence.Messaging;
 
 /// <summary>Runs the Access outbox relay in the host until it stops. Generated; keep in step with the template.</summary>
-internal sealed partial class AccessOutboxRelayService(IServiceScopeFactory scopes, TimeProvider clock, ILogger<AccessOutboxRelayService> logger)
+internal sealed class AccessOutboxRelayService(IServiceScopeFactory scopes, TimeProvider clock, ILogger<AccessOutboxRelayService> logger)
     : BackgroundService
 {
     /// <summary>How long the relay waits when the outbox had nothing to publish, or after an error.</summary>
@@ -29,7 +30,7 @@ internal sealed partial class AccessOutboxRelayService(IServiceScopeFactory scop
             catch (Exception error)
             {
                 // The database may be unavailable for a while: log, wait and try again rather than stop relaying.
-                LogRelayFailed(error);
+                AccessOutboxLog.RelayFailed(logger, error);
             }
 
             if (published == 0)
@@ -45,7 +46,4 @@ internal sealed partial class AccessOutboxRelayService(IServiceScopeFactory scop
             }
         }
     }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Outbox relay Access failed; retrying")]
-    private partial void LogRelayFailed(Exception error);
 }

@@ -7,6 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 TEMPLATE=scripts/templates/module/src/Modules/Crm.__Module__/Persistence/Messaging
+# The relay's catalogued log events, generated next to the module's own events.
+OUTBOX_LOG=scripts/templates/module/src/Modules/Crm.__Module__/Telemetry/__Module__OutboxLog.cs
 
 ERRORS=0
 fail() { echo "FAIL: $*" >&2; ERRORS=$((ERRORS + 1)); }
@@ -31,6 +33,13 @@ for module_dir in src/Modules/Crm.*/; do
         fi
     done
 
+    actual="${module_dir}Telemetry/${module}OutboxLog.cs"
+    if [[ ! -f "$actual" ]]; then
+        fail "$actual is missing (template: $OUTBOX_LOG)"
+    elif ! diff -u <(sed -e "s/__Module__/$module/g" -e "s/__module__/$lower/g" "$OUTBOX_LOG") "$actual" >&2; then
+        fail "$actual differs from the template $OUTBOX_LOG; change the template and apply it to every module"
+    fi
+
     for actual in "$messaging"/*; do
         name=$(basename "$actual")
         [[ " ${expected_files[*]} " == *" $name "* ]] || fail "$actual is not in the template; outbox, inbox and relay code lives in $TEMPLATE"
@@ -38,7 +47,7 @@ for module_dir in src/Modules/Crm.*/; do
 done
 
 if [[ $ERRORS -eq 0 ]]; then
-    echo "module-outbox-drift: every module's outbox, inbox and relay match the template."
+    echo "module-outbox-drift: every module's outbox, inbox, relay and relay log events match the template."
 else
     echo "module-outbox-drift: $ERRORS check(s) failed." >&2
     exit 1

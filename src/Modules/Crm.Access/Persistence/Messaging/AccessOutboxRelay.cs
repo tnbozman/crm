@@ -1,3 +1,4 @@
+using Crm.Access.Telemetry;
 using Crm.Mediator;
 using Crm.SharedKernel.Locking;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ namespace Crm.Access.Persistence.Messaging;
 /// Publishes this module's outbox through the mediator, after the commit (ADR-009). Reads only this module's outbox.
 /// Generated; keep in step with the template.
 /// </summary>
-internal sealed partial class AccessOutboxRelay(
+internal sealed class AccessOutboxRelay(
     AccessDbContext db, IServiceScopeFactory scopes, TimeProvider clock, IDistributedLock locks, ILogger<AccessOutboxRelay> logger)
 {
     /// <summary>The distributed lock name: one relay per module at a time, across every host instance (ADR-016).</summary>
@@ -66,13 +67,13 @@ internal sealed partial class AccessOutboxRelay(
 
                 message.MarkProcessed(clock.GetUtcNow());
                 published++;
-                LogPublished(message.MessageId, message.Type);
+                AccessOutboxLog.Published(logger, message.MessageId, message.Type);
             }
             catch (Exception error) when (!cancellationToken.IsCancellationRequested)
             {
                 // A failing subscriber must not stop the relay: the message is retried, then dead-lettered.
                 message.RecordFailure(error, clock.GetUtcNow(), MaxAttempts, FirstBackoff, MaxBackoff);
-                LogFailed(error, message.MessageId, message.Type, message.Attempts, message.DeadLetteredAt is not null);
+                AccessOutboxLog.PublishFailed(logger, error, message.MessageId, message.Type, message.Attempts, message.DeadLetteredAt is not null);
             }
 
             // Saved per message, even when stopping, so a restart neither loses nor repeats this one.
@@ -81,10 +82,4 @@ internal sealed partial class AccessOutboxRelay(
 
         return published;
     }
-
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Outbox relay Access published {MessageId} ({MessageType})")]
-    private partial void LogPublished(Guid messageId, string messageType);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Outbox relay Access failed to publish {MessageId} ({MessageType}), attempt {Attempts}; dead-lettered: {DeadLettered}")]
-    private partial void LogFailed(Exception error, Guid messageId, string messageType, int attempts, bool deadLettered);
 }
