@@ -206,10 +206,12 @@ Split (~400-line guideline): **S1-9a** sign-in page (`GET /api/v1/access/sign-in
 - ✅ S1-9b. Evidence: [docs/evidence/s01/S1-9b-session-expiry.md](../evidence/s01/S1-9b-session-expiry.md). The business owner confirmed the 15-minute limit on 2026-12-03.
 - ✅ S1-9c. Evidence: [docs/evidence/s01/S1-9c-idp-sign-out-and-journeys.md](../evidence/s01/S1-9c-idp-sign-out-and-journeys.md).
 
-### S1-10 Role administration API (E2)
+### ✅ S1-10 Role administration API (E2)
 
 Tests first: admin can list users and disable a user; non-admin cannot; every change emits an integration event `UserDisabled` (consumed by Audit in S2); optimistic concurrency conflict returns 409; a disabled user's existing cookie session is rejected on the next request (security stamp check). Roles that come from the IdP are shown read-only; SCIM (S2B) becomes the normal way users are created and disabled.
 
+
+Evidence: [docs/evidence/s01/S1-10-user-administration.md](../evidence/s01/S1-10-user-administration.md). Roles are not stored: they come from the IdP with each sign-in, so the user list shows none (SCIM groups in S2B). The SPA's Users page stays a placeholder until the user screens; this story is the API.
 ### S1-11 Retrofit telemetry scaffolding and the lock adapter (E48, E50)
 
 Added in revision 2 (December 2026), after S1-4 and S1-5 were done. Do it with S2-4 and S2-9 if S1 is already closed.
