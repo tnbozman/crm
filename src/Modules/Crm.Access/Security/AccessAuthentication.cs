@@ -17,8 +17,12 @@ internal static class AccessAuthentication
 {
     public const string CookieScheme = "crm-session";
 
+    /// <summary>The session claim naming the identity provider the user signed in through.</summary>
+    public const string IdentityProviderClaim = "crm:idp";
+
     public static IServiceCollection AddAccessAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddScoped<OidcSignInEvents>();
         var builder = services.AddAuthentication(CookieScheme).AddCookie(CookieScheme, cookie =>
         {
             cookie.Cookie.Name = "__Host-crm-session";
@@ -47,6 +51,7 @@ internal static class AccessAuthentication
     private static void Configure(OpenIdConnectOptions oidc, IdentityProviderOptions provider)
     {
         oidc.SignInScheme = CookieScheme;
+        oidc.EventsType = typeof(OidcSignInEvents);
         oidc.Authority = provider.Authority;
         if (!string.IsNullOrWhiteSpace(provider.MetadataAddress))
         {

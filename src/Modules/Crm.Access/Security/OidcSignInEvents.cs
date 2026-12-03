@@ -1,0 +1,80 @@
+using System.Security.Claims;
+using Crm.Access.Services;
+using Crm.Access.Telemetry;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Crm.Access.Security;
+
+/// <summary>
+/// Turns a validated ID token into the CRM session (ADR-004): the external sign-in service finds or creates the user by
+/// issuer + subject, and the session principal carries the CRM user ID, display name, mapped roles, provider and security
+/// stamp only. Token claims, tokens and email addresses never reach the cookie.
+/// </summary>
+internal sealed class OidcSignInEvents(
+    IExternalSignInService signIn,
+    IOptions<IdentityOptions> identity,
+    ILogger<OidcSignInEvents> logger) : OpenIdConnectEvents
+{
+    public const string FailedSignInRedirect = "/?signInError=";
+    private const string ProtocolError = "protocol_error";
+    private const string GenericFailure = "sign_in_failed";
+
+    private static readonly HashSet<string> ShownReasons =
+        [ExternalSignInResult.UnknownIssuer, ExternalSignInResult.UserDisabled, ExternalSignInResult.MissingSubject];
+
+    public override async Task TokenValidated(TokenValidatedContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var token = context.Principal ?? new ClaimsPrincipal();
+        var subject = token.FindFirst("sub");
+        var external = new ExternalIdentity(
+            context.Scheme.Name,
+            subject?.Issuer ?? string.Empty,
+            subject?.Value ?? string.Empty,
+            token.FindFirstValue("name") ?? token.FindFirstValue("preferred_username"),
+            token.FindFirstValue("email"),
+            [.. token.Claims]);
+
+        var result = await signIn.SignInAsync(external, context.HttpContext.RequestAborted).ConfigureAwait(false);
+        switch (result)
+        {
+            case ExternalSignInResult.SignedIn user:
+                List<Claim> claims =
+                [
+                    new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+                    new(ClaimTypes.Name, user.DisplayName),
+                    new(AccessAuthentication.IdentityProviderClaim, context.Scheme.Name),
+                    new(identity.Value.ClaimsIdentity.SecurityStampClaimType, user.SecurityStamp),
+                    .. user.Roles.Select(role => new Claim(ClaimTypes.Role, role)),
+                ];
+                context.Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, context.Scheme.Name, ClaimTypes.Name, ClaimTypes.Role));
+                break;
+            case ExternalSignInResult.Rejected rejected:
+                context.Fail(rejected.Reason);
+                break;
+        }
+    }
+
+    public override Task RemoteFailure(RemoteFailureContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // Rejections by the sign-in service are already logged; anything else is a protocol failure (state, nonce,
+        // signature, audience). Its message may describe the token, so only a code is logged and shown.
+        var message = context.Failure?.Message ?? string.Empty;
+        var reason = ShownReasons.Contains(message) ? message : GenericFailure;
+        if (reason == GenericFailure)
+        {
+            AccessLog.SignInFailed(logger, context.Scheme.Name, IdentityProviderOptions.Oidc, ProtocolError);
+        }
+
+        context.Response.Redirect(FailedSignInRedirect + reason);
+        context.HandleResponse();
+        return Task.CompletedTask;
+    }
+}

@@ -60,6 +60,7 @@ public sealed class IdentityProviderRegistrationTests
         oidc.CallbackPath.Value.ShouldBe("/signin-oidc/keycloak-oidc", "each provider has its own callback path");
         oidc.SignedOutCallbackPath.Value.ShouldBe("/signout-callback-oidc/keycloak-oidc");
         oidc.RequireHttpsMetadata.ShouldBeFalse("Development's Keycloak serves plain HTTP");
+        oidc.EventsType.ShouldBe(typeof(OidcSignInEvents));
         oidc.Scope.ShouldBe(["openid", "profile", "email"], ignoreOrder: true);
     }
 
