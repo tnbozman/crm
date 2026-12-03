@@ -36,7 +36,7 @@ else
 fi
 
 echo "== npm (pnpm audit, src/web)"
-if ! pnpm --dir src/web audit --audit-level high; then
+if ! (cd src/web && pnpm audit --audit-level high); then
     echo "FAIL: High or Critical npm vulnerabilities" >&2
     ERRORS=$((ERRORS + 1))
 fi

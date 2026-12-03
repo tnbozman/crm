@@ -1,4 +1,4 @@
-# Sprint 20 — Finance and delivery hand-off, bulk operations (6 – 17 Sep 2027)
+# Sprint 20 — Finance and delivery hand-off, bulk operations
 
 **Release**: R4 Automation and integration. **Epics**: E24, E25.
 

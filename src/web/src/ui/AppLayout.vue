@@ -11,8 +11,13 @@ defineProps<{ appName: string }>()
       Skip to main content
     </a>
     <header class="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
-      <span class="text-lg font-semibold">{{ appName }}</span>
-      <slot name="status" />
+      <div class="flex items-center gap-6">
+        <span class="text-lg font-semibold">{{ appName }}</span>
+        <slot name="nav" />
+      </div>
+      <div class="flex items-center gap-4">
+        <slot name="status" />
+      </div>
     </header>
     <main id="main" class="flex-1 px-6 py-6" tabindex="-1">
       <slot />

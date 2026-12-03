@@ -1,4 +1,4 @@
-# Sprint 14 — Quotes and market eligibility (14 – 25 Jun 2027)
+# Sprint 14 — Quotes and market eligibility
 
 **Release**: R3 Products, research and probity. **Epics**: E16, E17.
 

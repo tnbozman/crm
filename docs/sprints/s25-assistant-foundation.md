@@ -1,6 +1,6 @@
-# Sprint 25 — Assistant foundation (15 – 26 Nov 2027)
+# Sprint 25 — Assistant foundation
 
-**Release**: R6 AI assistant and assurance. **Epics**: E42.
+**Release**: R6 AI assistant and assurance. **Epics**: E42, E48.
 
 ## Goal
 
@@ -46,6 +46,7 @@ Tests first:
 - `Streaming_EmitsEventsInOrder`
 - `PerUserConcurrency_AndTokenLimits_Enforced`
 - `ProviderOutage_ReturnsProblemDetails`
+- `AgentRun_EmitsGenAiSpans_WithoutPromptContent` (OpenTelemetry GenAI semantic conventions: model, token counts, tool names; prompt and completion text only in the audit pipeline)
 
 Implement: Microsoft Agent Framework agent over `IChatClient` (factory from S2-7), SSE endpoint.
 
