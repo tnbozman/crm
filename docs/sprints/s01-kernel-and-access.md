@@ -203,6 +203,7 @@ Implement: session Pinia store, guards, app shell with user menu, sign-out, sess
 Split (~400-line guideline): **S1-9a** sign-in page (`GET /api/v1/access/sign-in-options`: allow-listed providers, and personas when dev login is on), the antiforgery header on mutations, the session store, route guards by session and role, role-aware navigation, the user menu and sign-out; **S1-9b** session expiry (server idle timeout renewed on each request, SPA warning before it, any 401 returns to sign-in); **S1-9c** RP-initiated logout at the IdP and the Playwright journeys through Keycloak.
 
 - ✅ S1-9a. Evidence: [docs/evidence/s01/S1-9a-frontend-session.md](../evidence/s01/S1-9a-frontend-session.md).
+- ✅ S1-9b. Evidence: [docs/evidence/s01/S1-9b-session-expiry.md](../evidence/s01/S1-9b-session-expiry.md). The 15-minute default still needs the business owner to confirm it.
 
 ### S1-10 Role administration API (E2)
 
