@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
-# The full CI gate before each push (make hooks installs this). Needs SQL Server (CRM_SQL_*).
+# The full CI gate before each push (make hooks installs this). Needs PostgreSQL (CRM_DB_*).
 set -euo pipefail
 make --no-print-directory verify

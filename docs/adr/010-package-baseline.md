@@ -24,6 +24,9 @@
 | 2026-11-19 | xunit.v3.extensibility.core | 4.0.3 | matches xunit.v3 | S0-9 |
 | 2026-11-19 | Bogus | 35.6.5 | latest stable on nuget.org | S0-9 |
 | 2026-11-19 | NetArchTest.Rules | 1.3.2 | latest stable on nuget.org | S0-9 |
+| 2026-11-19 | Microsoft.EntityFrameworkCore.SqlServer | 10.0.15 | latest 10.x; 11.0.0 targets .NET 11. First used by the architecture test fixtures | S1-1 |
+| 2026-11-20 | Microsoft.EntityFrameworkCore.Design | 10.0.15 | latest 10.x, matching the runtime; private asset of each module project for make migration-add | S1-4 |
+| 2026-11-19 | Microsoft.Extensions.TimeProvider.Testing | 10.11.0 | latest 10.x; 11.0.0 belongs to the .NET 11 wave | S1-3 |
 
 Also pinned outside `Directory.Packages.props`:
 
@@ -57,3 +60,4 @@ Queried with `pnpm view <pkg> version` on 2026-11-19. Each version is the latest
 | openvue / @openvue/core | 1.1.1 / 1.1.1 | S0-6; `@openuxkit/*` 1.0.x–1.1.0 pinned by lockfile; bumps need a reviewed package diff (ADR-001) |
 
 Considered and not adopted: `Microsoft.NET.Test.Sdk` 18.12.0 and `xunit.runner.visualstudio` 4.0.1, which only VSTest needs (see ADR-003).
+| 2026-12-03 | Npgsql, Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | latest stable 10.x on nuget.org (11.x targets EF Core 11); replace Microsoft.Data.SqlClient and Microsoft.EntityFrameworkCore.SqlServer (ADR-020) | PostgreSQL swap |

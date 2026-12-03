@@ -1,4 +1,4 @@
-# Sprint 5 — Directory: organisations and people (8 – 19 Feb 2027)
+# Sprint 5 — Directory: organisations and people
 
 **Release**: R1 Core CRM. **Epics**: E5.
 
@@ -35,7 +35,7 @@ Tests first:
 - `CustomValues_ValidatedThroughConfigContracts` (fake `IPropertyValidator` plus one real integration test)
 - Migrations tests
 
-Implement: `Crm.Directory` (schema `directory`). Fields: name, normalised name, aliases, registration identifiers, website, industry, region, status, owner team ID, business unit ID, parent ID, JSON values, rowversion. Unique index on normalised name only as a warning, not a constraint.
+Implement: `Crm.Directory` (schema `directory`). Fields: name, normalised name, aliases, registration identifiers, website, industry, region, status, owner team ID, business unit ID, parent ID, JSON values (`jsonb`), `xmin` concurrency token. Unique index on normalised name only as a warning, not a constraint.
 
 Done when: API CRUD with problem-details validation and concurrency.
 
