@@ -1,0 +1,85 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+
+namespace Crm.Access.Security;
+
+/// <summary>
+/// Sign-in (ADR-004): one generic OpenID Connect scheme per allow-listed identity provider, code flow with PKCE, and the
+/// CRM's own session cookie. The API never redirects: an anonymous call gets 401 and a forbidden one 403.
+/// </summary>
+internal static class AccessAuthentication
+{
+    public const string CookieScheme = "crm-session";
+
+    public static IServiceCollection AddAccessAuthentication(this IServiceCollection services, IConfiguration configuration)
+    {
+        var builder = services.AddAuthentication(CookieScheme).AddCookie(CookieScheme, cookie =>
+        {
+            cookie.Cookie.Name = "__Host-crm-session";
+            cookie.Cookie.HttpOnly = true;
+            cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            cookie.Cookie.SameSite = SameSiteMode.Lax; // the IdP's redirect back is a top-level navigation
+            cookie.ExpireTimeSpan = TimeSpan.FromHours(8);
+            cookie.SlidingExpiration = true;
+            cookie.Events.OnRedirectToLogin = context => Status(context, StatusCodes.Status401Unauthorized);
+            cookie.Events.OnRedirectToAccessDenied = context => Status(context, StatusCodes.Status403Forbidden);
+        });
+
+        // Schemes are fixed at startup from configuration; AuthOptionsValidator fails startup on a bad or duplicate entry.
+        var providers = configuration.GetSection(AuthOptions.SectionName).Get<AuthOptions>()?.IdentityProviders ?? [];
+        foreach (var provider in providers.Where(p => p.Protocol == IdentityProviderOptions.Oidc && !string.IsNullOrWhiteSpace(p.Name))
+                     .DistinctBy(p => p.Name, StringComparer.Ordinal))
+        {
+            builder.AddOpenIdConnect(provider.Name, oidc => Configure(oidc, provider));
+            services.AddOptions<OpenIdConnectOptions>(provider.Name)
+                .Configure<IHostEnvironment>((oidc, environment) => oidc.RequireHttpsMetadata = !environment.IsDevelopment());
+        }
+
+        return services;
+    }
+
+    private static void Configure(OpenIdConnectOptions oidc, IdentityProviderOptions provider)
+    {
+        oidc.SignInScheme = CookieScheme;
+        oidc.Authority = provider.Authority;
+        if (!string.IsNullOrWhiteSpace(provider.MetadataAddress))
+        {
+            oidc.MetadataAddress = provider.MetadataAddress;
+        }
+
+        oidc.ClientId = provider.ClientId;
+        oidc.ClientSecret = provider.ClientSecret;
+        oidc.CallbackPath = $"/signin-oidc/{provider.Name}";
+        oidc.SignedOutCallbackPath = $"/signout-callback-oidc/{provider.Name}";
+        oidc.RemoteSignOutPath = $"/signout-oidc/{provider.Name}";
+        oidc.ResponseType = OpenIdConnectResponseType.Code;
+        oidc.ResponseMode = OpenIdConnectResponseMode.Query;
+        oidc.UsePkce = true;
+        oidc.SaveTokens = false;
+        oidc.MapInboundClaims = false;
+        oidc.GetClaimsFromUserInfoEndpoint = false;
+        oidc.Scope.Clear();
+        oidc.Scope.Add(OpenIdConnectScope.OpenId);
+        oidc.Scope.Add("profile");
+        oidc.Scope.Add(OpenIdConnectScope.Email);
+        oidc.ProtocolValidator.RequireNonce = true;
+        oidc.TokenValidationParameters.ValidateIssuer = true;
+        oidc.TokenValidationParameters.ValidIssuer = provider.Authority;
+        oidc.TokenValidationParameters.ValidateAudience = true;
+        oidc.TokenValidationParameters.ValidAudience = provider.ClientId;
+        oidc.TokenValidationParameters.NameClaimType = "name";
+        oidc.TokenValidationParameters.RoleClaimType = "roles";
+    }
+
+    private static Task Status(RedirectContext<CookieAuthenticationOptions> context, int status)
+    {
+        context.Response.StatusCode = status;
+        return Task.CompletedTask;
+    }
+}

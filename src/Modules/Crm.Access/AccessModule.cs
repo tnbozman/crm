@@ -28,6 +28,7 @@ public sealed class AccessModule : IModule
         services.AddScoped<AccessOutboxRelay>();
         services.AddHostedService<AccessOutboxRelayService>();
         services.AddAccessIdentity(configuration);
+        services.AddAccessAuthentication(configuration);
         services.AddScoped<IExternalSignInService, ExternalSignInService>();
     }
 }

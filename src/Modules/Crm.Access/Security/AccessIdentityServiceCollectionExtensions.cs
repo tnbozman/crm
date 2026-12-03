@@ -3,6 +3,7 @@ using Crm.Access.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Crm.Access.Security;
 
@@ -14,7 +15,8 @@ internal static class AccessIdentityServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddAccessIdentity(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<AuthOptions>().Bind(configuration.GetSection(AuthOptions.SectionName));
+        services.AddOptions<AuthOptions>().Bind(configuration.GetSection(AuthOptions.SectionName)).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
         services.AddIdentityCore<User>(identity =>
             {
                 identity.User.RequireUniqueEmail = false;
