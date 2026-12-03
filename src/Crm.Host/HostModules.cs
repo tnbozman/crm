@@ -10,6 +10,7 @@ internal static class HostModules
 {
     public static IReadOnlyList<IModule> All { get; } =
     [
+        new Crm.Access.AccessModule(),
         // make module-new adds modules above this line
     ];
 }
