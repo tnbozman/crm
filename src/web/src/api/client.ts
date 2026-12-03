@@ -53,11 +53,23 @@ function readCookie(name: string): string | undefined {
  * Typed state-changing call against the CRM API. Sends the antiforgery token from the cookie, as the host requires
  * for requests authenticated by the session cookie. Returns the JSON body, or undefined for 204 No Content.
  */
-export async function apiSend<M extends MutationMethod>(
+export function apiSend<M extends MutationMethod>(
   method: M,
   path: MutationPath<M>,
   body?: unknown,
 ): Promise<unknown> {
+  return send(method, path, body)
+}
+
+/**
+ * The Development-only dev login (S1-7). The host removes that endpoint unless dev login is on, so it is not in the
+ * OpenAPI document and has no generated type.
+ */
+export async function devSignIn(persona: string): Promise<void> {
+  await send('POST', `/api/v1/access/dev-sign-in/${encodeURIComponent(persona)}`)
+}
+
+async function send(method: MutationMethod, path: string, body?: unknown): Promise<unknown> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   const token = readCookie(antiforgeryCookie)
   if (token !== undefined) {
