@@ -7,7 +7,7 @@ namespace Crm.Host.Persistence;
 /// IDistributedLock over PostgreSQL session-level advisory locks (ADR-016, ADR-020). Each held lock keeps its own
 /// connection open, because the lock belongs to that connection's session. The resource name is hashed to the lock key.
 /// </summary>
-internal sealed class PostgresDistributedLock(string connectionString) : IDistributedLock
+public sealed class PostgresDistributedLock(string connectionString) : IDistributedLock
 {
     public async Task<IAsyncDisposable?> TryAcquireAsync(string resource, CancellationToken cancellationToken)
     {

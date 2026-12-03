@@ -1,3 +1,4 @@
+using Crm.Host.Persistence;
 using Crm.Access.Models;
 using Crm.Access.Persistence;
 using Crm.Access.Persistence.Messaging;
@@ -53,7 +54,8 @@ internal sealed class AccessOutboxHarness(AccessDatabase database, TimeProvider 
     {
         await using var services = new ServiceCollection().AddSingleton(publisher).BuildServiceProvider();
         await using var db = database.CreateDbContext();
-        var relay = new AccessOutboxRelay(db, services.GetRequiredService<IServiceScopeFactory>(), clock, NullLogger<AccessOutboxRelay>.Instance);
+        var relay = new AccessOutboxRelay(
+            db, services.GetRequiredService<IServiceScopeFactory>(), clock, new PostgresDistributedLock(database.ConnectionString), NullLogger<AccessOutboxRelay>.Instance);
         return await relay.RunOnceAsync(cancellationToken);
     }
 

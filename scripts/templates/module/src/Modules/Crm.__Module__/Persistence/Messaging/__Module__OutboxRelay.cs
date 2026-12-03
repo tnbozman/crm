@@ -1,4 +1,5 @@
 using Crm.Mediator;
+using Crm.SharedKernel.Locking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,9 +11,9 @@ namespace Crm.__Module__.Persistence.Messaging;
 /// Generated; keep in step with the template.
 /// </summary>
 internal sealed partial class __Module__OutboxRelay(
-    __Module__DbContext db, IServiceScopeFactory scopes, TimeProvider clock, ILogger<__Module__OutboxRelay> logger)
+    __Module__DbContext db, IServiceScopeFactory scopes, TimeProvider clock, IDistributedLock locks, ILogger<__Module__OutboxRelay> logger)
 {
-    /// <summary>The advisory lock name (hashed to a lock key): one relay per module at a time, across every host instance.</summary>
+    /// <summary>The distributed lock name: one relay per module at a time, across every host instance (ADR-016).</summary>
     public const string LockResource = "crm:outbox-relay:__module__";
 
     public const int BatchSize = 50;
@@ -25,48 +26,17 @@ internal sealed partial class __Module__OutboxRelay(
 
     /// <summary>
     /// Publishes the due messages, oldest first, and returns how many were published. Returns 0 at once when another
-    /// relay for this module holds the lock.
+    /// relay for this module, in this or another host instance, holds the lock.
     /// </summary>
     public async Task<int> RunOnceAsync(CancellationToken cancellationToken)
     {
-        // The lock belongs to this connection's session, so the connection stays open until it is released.
-        await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
-        try
+        await using var held = await locks.TryAcquireAsync(LockResource, cancellationToken).ConfigureAwait(false);
+        if (held is null)
         {
-            if (!await TryLockAsync(cancellationToken).ConfigureAwait(false))
-            {
-                return 0;
-            }
-
-            try
-            {
-                return await PublishDueAsync(cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                await ExecuteLockFunctionAsync("SELECT pg_advisory_unlock(hashtextextended(@resource, 0));", CancellationToken.None)
-                    .ConfigureAwait(false);
-            }
+            return 0;
         }
-        finally
-        {
-            await db.Database.CloseConnectionAsync().ConfigureAwait(false);
-        }
-    }
 
-    /// <summary>A session-level PostgreSQL advisory lock, without waiting: false means another relay holds it.</summary>
-    private Task<bool> TryLockAsync(CancellationToken cancellationToken) =>
-        ExecuteLockFunctionAsync("SELECT pg_try_advisory_lock(hashtextextended(@resource, 0));", cancellationToken);
-
-    private async Task<bool> ExecuteLockFunctionAsync(string sql, CancellationToken cancellationToken)
-    {
-        await using var command = db.Database.GetDbConnection().CreateCommand();
-        command.CommandText = sql;
-        var resource = command.CreateParameter();
-        resource.ParameterName = "resource";
-        resource.Value = LockResource;
-        command.Parameters.Add(resource);
-        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
+        return await PublishDueAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<int> PublishDueAsync(CancellationToken cancellationToken)

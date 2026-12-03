@@ -1,4 +1,6 @@
 using Crm.Access.Services;
+using Crm.Host.Persistence;
+using Crm.SharedKernel.Locking;
 using Crm.Mediator;
 using Crm.SharedKernel.Security;
 using Crm.Testing.Outbox;
@@ -44,10 +46,11 @@ internal sealed class AccessServices : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddLogging(b => b.AddProvider(logs).SetMinimumLevel(LogLevel.Trace));
         // What the host provides to every module: the environment (Keycloak is allowed only in Development),
-        // the message context and the current user (anonymous at sign-in).
+        // the message context, the current user (anonymous at sign-in) and the distributed lock.
         services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = Environments.Development });
         services.AddSingleton<IMessageContext>(new TestMessageContext());
         services.AddSingleton<ICurrentUser>(CurrentUser.Anonymous);
+        services.AddSingleton<IDistributedLock>(new PostgresDistributedLock(connectionString));
         new AccessModule().AddServices(services, configuration);
         provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         scope = provider.CreateAsyncScope();
