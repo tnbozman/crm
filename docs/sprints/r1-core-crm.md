@@ -1,12 +1,12 @@
-# R1 — Core CRM (S4–S8, 25 Jan – 2 Apr 2027)
+# R1 — Core CRM
 
-**Outcome**: the business runs its organisations, people, notes and tasks in the CRM and stops using spreadsheets. Go-live 31 March 2027 (S8 ends 2 April; keep the last two days as buffer).
+**Outcome**: the business runs its organisations, people, notes and tasks in the CRM and stops using spreadsheets. Go-live is milestone G3 at the end of S8, signed off by the business owner and the security officer.
 
 Each sprint below is a *starting* outline. Before each sprint run the **refine prompt** from `README.md` so the section gets the S0–S3 level of detail using the real code.
 
 Common to all stories: tests first, module boundary rules, audit events, permission positive and negative tests, OpenAPI and client regenerated, evidence notes.
 
-## S4 — Config module and app shell (25 Jan – 5 Feb) — E6
+## S4 — Config module and app shell — E6
 
 **Goal**: administrators define custom properties, validations and option lists without code. A reusable form and table system in the SPA reads definitions.
 
@@ -19,7 +19,7 @@ Stories:
 
 Done when: admin creates a custom field; a sample object form shows it; invalid input rejected by API and UI.
 
-## S5 — Directory: organisations and people (8 – 19 Feb) — E5
+## S5 — Directory: organisations and people — E5
 
 Stories:
 - **S5-1 Organisation aggregate.** Name, normalised name, aliases, registration identifiers (ABN or ACN, optional), website, industry, region, status, owner team, parent organisation, custom values. Tests first: duplicate detection on normalised name and identifier returns a warning with candidates; parent cycle prevented; soft delete with restore.
@@ -30,7 +30,7 @@ Stories:
 - **S5-6 Merge organisations and people.** Merge command with a preview, re-pointing links, `OrganisationMerged` event for other modules, audit entry.
 - **S5-7 Directory Contracts.** `IDirectoryQueries` (get by ID, batch get, search by name), events `OrganisationCreated/Updated/Merged`, `PersonCreated/Updated/Merged`.
 
-## S6 — Relationships, notes, tasks and timeline (22 Feb – 5 Mar) — E7, E8
+## S6 — Relationships, notes, tasks and timeline — E7, E8
 
 Stories:
 - **S6-1 Organisation–organisation relationships** (parent, subsidiary, partner, customer, supplier, university partner; directional with label). Tests first: relationships are directional; duplicates rejected.
@@ -40,7 +40,7 @@ Stories:
 - **S6-5 Screens**: notes panel, task list ("My tasks"), timeline component, record header summary.
 - **S6-6 Email and meeting logging (manual)**: log an interaction with participants matched to people by email. M365 automation comes in S19.
 
-## S7 — Search, saved views and import (8 – 19 Mar) — E9
+## S7 — Search, saved views and import — E9
 
 Stories:
 - **S7-1 Reporting.search projection.** Reporting module consumes events and maintains a normalised search table (type, ID, display text, tokens, visibility scope). Tests first: eventual consistency within a bounded time, rebuild command from source via Contracts, visibility filter respected (negative tests).
@@ -49,7 +49,7 @@ Stories:
 - **S7-4 CSV import** for organisations and people: upload, map columns, dry run with row-level errors, commit, undo within a window. Tests first: duplicate handling, partial failure reporting, huge file limits, malicious CSV (formula injection stripping on export, not import).
 - **S7-5 CSV export** with permission checks, audit entry, handling-marker exclusion and formula-injection protection.
 
-## S8 — Hardening and go-live (22 Mar – 2 Apr) — E38, E39, E40
+## S8 — Hardening and go-live — E38, E39, E40
 
 Stories:
 - **S8-1 Backup and restore exercise** on production-like data; record RPO and RTO; immutability confirmed (E38).

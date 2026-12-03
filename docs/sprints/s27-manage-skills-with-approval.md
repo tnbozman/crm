@@ -1,4 +1,4 @@
-# Sprint 27 — Manage skills with approval (13 – 24 Dec 2027)
+# Sprint 27 — Manage skills with approval
 
 **Release**: R6 AI assistant and assurance. **Epics**: E44.
 

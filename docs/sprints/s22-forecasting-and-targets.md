@@ -1,4 +1,4 @@
-# Sprint 22 — Forecasting and targets (4 – 15 Oct 2027)
+# Sprint 22 — Forecasting and targets
 
 **Release**: R5 Reporting and forecasting. **Epics**: E27.
 
