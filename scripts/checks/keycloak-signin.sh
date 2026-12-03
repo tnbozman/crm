@@ -12,7 +12,7 @@ REALM_URL="$FRONT/realms/crm"
 CLIENT_ID=crm-web
 CLIENT_SECRET=crm-web-dev-secret-not-for-production   # published, development only
 PASSWORD='Dev_Only_Persona_Passw0rd!'                # published, development only
-REDIRECT_URI=https://localhost:5001/signin-oidc
+REDIRECT_URI=https://localhost:5001/signin-oidc/keycloak-oidc
 # The browser's localhost:8080 is the keycloak service seen from here.
 BACK_HOSTPORT="${BACK#http://}"
 CONNECT=(--connect-to "localhost:8080:${BACK_HOSTPORT}")
