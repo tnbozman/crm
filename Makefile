@@ -75,8 +75,8 @@ test-arch:       ## architecture tests
 test-web:        ## Vitest
 	cd $(WEB) && pnpm test --run
 
-test-e2e:        ## Playwright journeys against the built host
-	$(call todo,S1-9,make test-e2e runs the first Playwright journeys)
+test-e2e:        ## Playwright journeys against the built host and Keycloak (needs port 5001 free)
+	@bash scripts/e2e.sh
 
 test: test-unit test-int test-arch test-web   ## everything except e2e
 

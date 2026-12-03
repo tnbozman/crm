@@ -89,6 +89,13 @@ jobs:
       - name: Verify (lint, build, tests, api-client drift, audit, SPA checks)
         run: make verify
 
+      - name: Install the Playwright browser (version from src/web/package.json)
+        working-directory: src/web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Playwright journeys through Keycloak (sign-in, roles, sign-out at the IdP)
+        run: make test-e2e
+
       - name: SBOM (CycloneDX, validated)
         run: make check-sbom
 
