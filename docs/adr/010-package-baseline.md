@@ -60,3 +60,4 @@ Queried with `pnpm view <pkg> version` on 2026-11-19. Each version is the latest
 | openvue / @openvue/core | 1.1.1 / 1.1.1 | S0-6; `@openuxkit/*` 1.0.x–1.1.0 pinned by lockfile; bumps need a reviewed package diff (ADR-001) |
 
 Considered and not adopted: `Microsoft.NET.Test.Sdk` 18.12.0 and `xunit.runner.visualstudio` 4.0.1, which only VSTest needs (see ADR-003).
+| 2026-12-03 | Npgsql, Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | latest stable 10.x on nuget.org (11.x targets EF Core 11); replace Microsoft.Data.SqlClient and Microsoft.EntityFrameworkCore.SqlServer (ADR-020) | PostgreSQL swap |

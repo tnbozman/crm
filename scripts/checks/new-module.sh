@@ -13,12 +13,13 @@ step() { echo "" && echo "== new-module: $*"; }
 WORK=$(mktemp -d)
 CHECK_DB="crm_module_check_$$"
 
-# The dev SQL Server from the devcontainer and CI (CRM_SQL_*); the password goes through the environment, not argv.
+# The dev PostgreSQL from the devcontainer and CI (CRM_DB_*); the password goes through the environment, not argv.
 sql() {
-    SQLCMDPASSWORD="${CRM_SQL_PASSWORD:-}" sqlcmd -C -S "${CRM_SQL_SERVER:-}" -U "${CRM_SQL_USER:-sa}" -b -h -1 -W -Q "SET NOCOUNT ON; $1"
+    PGPASSWORD="${CRM_DB_PASSWORD:-}" psql -h "${CRM_DB_HOST:-}" -U "${CRM_DB_USER:-postgres}" -d "${2:-postgres}" \
+        -v ON_ERROR_STOP=1 -tAc "$1"
 }
 cleanup() {
-    sql "IF DB_ID(N'$CHECK_DB') IS NOT NULL BEGIN ALTER DATABASE [$CHECK_DB] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$CHECK_DB]; END" \
+    sql "DROP DATABASE IF EXISTS \"$CHECK_DB\" WITH (FORCE)" \
         >/dev/null 2>&1 || true
     rm -rf "$WORK"
 }
@@ -103,20 +104,20 @@ dotnet format Crm.slnx --verify-no-changes --include src/Modules/Crm.Zzz/ tests/
 (cd "$ROOT/src/web" && node_modules/.bin/prettier --check "$WORK/src/web/src/features/zzz") \
     || fail "the generated web feature folder is not formatted"
 
-step "the generated module's own tests pass (unit, and integration against SQL Server)"
+step "the generated module's own tests pass (unit, and integration against PostgreSQL)"
 dotnet test --project tests/Modules/Zzz/Crm.Zzz.Tests -p:SkipFrontend=true || fail "the generated Crm.Zzz.Tests failed"
 
 step "make db-reset and make migrate apply the module's migrations through the Migrator"
-[[ -n "${CRM_SQL_SERVER:-}" && -n "${CRM_SQL_PASSWORD:-}" ]] || fail "CRM_SQL_SERVER and CRM_SQL_PASSWORD are not set (the devcontainer and CI set them)"
+[[ -n "${CRM_DB_HOST:-}" && -n "${CRM_DB_PASSWORD:-}" ]] || fail "CRM_DB_HOST and CRM_DB_PASSWORD are not set (the devcontainer and CI set them)"
 reset_output=$("${MAKE[@]}" db-reset DEV_DB="$CHECK_DB" 2>&1) || fail "make db-reset failed"
 echo "$reset_output"
-grep -q "migrated Zzz" <<<"$reset_output" || fail "make db-reset did not migrate Zzz"
-[[ "$(sql "SELECT COUNT(*) FROM [$CHECK_DB].sys.tables t JOIN [$CHECK_DB].sys.schemas s ON s.schema_id = t.schema_id WHERE s.name = N'zzz' AND t.name = N'Items'")" == 1 ]] \
+grep -qE "migrated (.*, )?Zzz(,|$)" <<<"$reset_output" || fail "make db-reset did not migrate Zzz"
+[[ "$(sql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'zzz' AND table_name = 'Items'" "$CHECK_DB")" == 1 ]] \
     || fail "zzz.Items does not exist after make db-reset"
 "${MAKE[@]}" migrate DEV_DB="$CHECK_DB" || fail "make migrate on an up-to-date database failed"
 
-step "Zzz and Yyy exchange an event and a query through the mediator (API-level, real SQL Server)"
-ConnectionStrings__Crm="Server=${CRM_SQL_SERVER:-};Database=$CHECK_DB;User ID=${CRM_SQL_USER:-sa};Password=${CRM_SQL_PASSWORD:-};TrustServerCertificate=true" \
+step "Zzz and Yyy exchange an event and a query through the mediator (API-level, real PostgreSQL)"
+ConnectionStrings__Crm="Host=${CRM_DB_HOST:-};Database=$CHECK_DB;Username=${CRM_DB_USER:-postgres};Password=${CRM_DB_PASSWORD:-}" \
     dotnet test --project tests/Crm.Host.Tests -p:SkipFrontend=true --filter-class Crm.Host.Tests.ModuleExchangeTests \
     || fail "the module exchange test failed"
 

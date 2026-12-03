@@ -1,15 +1,15 @@
-# Sprint 1 — Platform kernel and Access module (14 – 25 Dec 2026)
+# Sprint 1 — Platform kernel and Access module
 
-**Release**: R0. **Epics**: E2 (identity and access foundation), E36 (access control hardening), E46 (module template). Reduced capacity expected over Christmas.
+**Release**: R0. **Epics**: E2 (identity and access foundation), E36 (access control hardening), E46 (module template), E47 (identity federation: OIDC).
 
 ## Goal
 
-The module system exists and is enforced by tests. A user signs in with Entra ID (dev login in the devcontainer), is created in the Access module on first sign-in, and receives application roles. Passwords do not exist anywhere.
+The module system exists and is enforced by tests. A user signs in through standard OpenID Connect against Keycloak running in the devcontainer (Entra ID is configured the same way in S3), is created in the Access module on first sign-in, and receives application roles mapped from IdP claims. Passwords do not exist anywhere in the CRM.
 
 ## Demo
 
 1. `make module-new name=Sample` creates a compliant module; architecture tests pass; delete it.
-2. Dev login as "Admin" and "Viewer"; the SPA shows the user's name and roles from `/api/v1/access/me`.
+2. Sign in through Keycloak as the `admin` and `readonly` personas (authorization code flow with PKCE); the SPA shows the user's name and roles from `/api/v1/access/me`. Repeat with dev login for the fast offline loop.
 3. A Viewer calling an admin endpoint gets 403; an anonymous caller gets 401.
 4. Show that no password endpoints exist and the Identity tables hold no password hashes.
 5. Publish an integration event in module A and see module B's handler run exactly once after a restart replay.
@@ -17,7 +17,7 @@ The module system exists and is enforced by tests. A user signs in with Entra ID
 ## Entry criteria
 
 - S0 done; `make verify` green on `main`.
-- Entra test tenant or app registration available for integration (can be deferred to S3; dev login is enough for this sprint).
+- Docker can run one more service in the devcontainer compose file (Keycloak, S1-6a). No Entra tenant is needed until S3.
 
 ## Stories
 
@@ -26,9 +26,10 @@ The module system exists and is enforced by tests. A user signs in with Entra ID
 - S1-3 (mediator) comes before S1-4 (scaffolder) because the mediator needs no modules or database, and the scaffolder's templates then generate handlers and their registration from the start.
 - S1-4 (scaffolder) comes before S1-5 (module outbox) because each module's outbox, inbox and relay are template code, and their tests need two scaffolded modules with DbContexts and migrations (with the Migrator and the SQL fixture migrations step).
 - S1-8 (security headers) comes before S1-9 (frontend session) because the frontend's antiforgery header, cookie session and Playwright journeys depend on the server-side headers, cookies and antiforgery.
-- S1-4 and S1-6 are expected to be split (~400-line guideline). S1-10, and possibly S1-9's Playwright work, are the candidates to slip to S2 given reduced Christmas capacity.
+- S1-4 and S1-6 are expected to be split (~400-line guideline). S1-10, and possibly S1-9's Playwright work, are the candidates to move to S2 if the sprint runs long.
 - Decided at kickoff: cross-module communication only through an in-house `IMediator`; Contracts hold only messages; each module owns its outbox, inbox and relay, so `Crm.Platform` stays free of EF Core and the S0-9 rule is unchanged (ADR-009). S1-1, S1-3 and S1-5 below reflect it.
 - Decision still needed: the idle session limit (S1-9, business owner).
+- **Revised 2026-12-03 (open source, standards-based identity).** S1-6 is split into S1-6a (Keycloak in the devcontainer, realm as code) and S1-6b (Access module over generic OIDC). Microsoft.Identity.Web is no longer used; Entra becomes one OIDC configuration in S3. S1-4 and S1-5 were already done, so their additions (template telemetry scaffolding, ADR-018; the database lock behind an interface, ADR-016) are a new follow-up story, S1-11. Order: S1-6a → S1-6b → S1-7 → S1-8 → S1-9 → S1-10 → S1-11.
 
 **Renumbering.** Sprint 0 evidence notes and commits made before the renumbering use the old IDs:
 
@@ -116,7 +117,7 @@ Tests first (persistence, real SQL; written once as a conformance suite in `Crm.
 - `Relay_PublishesPendingMessages_ThroughMediator_AndMarksProcessed`.
 - `Relay_Retries_FailedHandler_WithBackoff_ThenDeadLetters`.
 - `Handler_ReceivingSameMessageTwice_RunsOnce` (inbox in the subscriber's schema).
-- `TwoRelays_ForSameModule_OnlyOneProcesses` (`sp_getapplock`, per-module resource).
+- `TwoRelays_ForSameModule_OnlyOneProcesses` (`sp_getapplock`, per-module resource; a PostgreSQL advisory lock since ADR-020).
 - `Relay_ResumesAfterRestart_WithoutLosingMessages`.
 - `scripts/checks/module-outbox-drift.sh` (in `make verify`) fails on a planted change to one module's outbox code.
 
@@ -126,29 +127,55 @@ Done when: two sample modules exchange a query and an event through the mediator
 
 Evidence: [docs/evidence/s01/S1-5-module-outbox.md](../evidence/s01/S1-5-module-outbox.md); ADR-015. Split into S1-5a (outbox and relay), S1-5b (inbox) and S1-5c (drift check and module exchange). The conformance suite is in `Crm.Testing` without EF Core: each module's test project supplies a harness. The two sample modules (Zzz, Yyy) exist only in `make check-module-new`'s temporary copy, with the fixture in `scripts/checks/module-exchange`, because committed sample messages would sit in the production `Crm.Mediator`. Code lives in each module's `Persistence/Messaging`; tables are `OutboxMessages` and `InboxMessages`. Module API tests use a database with every module migrated. Open: retention of processed rows, and a system identity for subscribers that need to send queries.
 
-### S1-6 Access module with ASP.NET Core Identity, external login only (E2)
+### ✅ S1-6a Keycloak identity provider in the devcontainer (E47)
+
+*As a developer I sign in through a real standards-based IdP locally, with no cloud tenant.*
+
+Tests first (`scripts/checks/keycloak-config.sh` in `make lint`; `make doctor` for the running service):
+- The compose file defines a `keycloak` service pinned to an exact version (query the registry; Keycloak 26.8 was current in December 2026), with **no published ports** (same rule as `db`) and a health check.
+- `.devcontainer/keycloak/crm-realm.json` is valid JSON and is imported at start (`--import-realm`); it contains the `crm` realm, an OIDC client `crm-web` (confidential, authorization code + PKCE only, exact redirect URIs, no implicit or password grants), realm roles matching `Crm.SharedKernel.Security.Roles`, and one synthetic user per persona (`admin`, `sales`, `delivery`, `finance`, `auditor`, `readonly`).
+- `make doctor` fails if `/realms/crm/.well-known/openid-configuration` is not reachable from the app container.
+- The realm export contains no real names, emails or secrets other than the published development-only client secret and persona passwords (scan in the check).
+
+Implement: the `keycloak` service (`start-dev`, H2 or a `keycloak` database on the `db` service), realm-as-code import, VS Code port forwarding for 8080 (localhost only), `make keycloak-export` to save realm changes back to the file. **Verify, do not assume:** the issuer URL must be the same for the browser (`http://localhost:8080`) and for the host's back-channel calls from the app container; set the Keycloak hostname options so the front-channel URL is `localhost` and the back channel resolves `keycloak`, and record the working settings in `docs/environment.md`.
+
+Done when: `make doctor` green; the discovery document is reachable; personas can sign in to the Keycloak account console.
+
+Evidence: [docs/evidence/s01/S1-6a-keycloak.md](../evidence/s01/S1-6a-keycloak.md). The realm needs no database: `start-dev` keeps it in its dev file store and re-imports `crm-realm.json` at start.
+
+### ✅ S1-6b Access module with ASP.NET Core Identity, external OIDC login only (E2, E47)
 
 Tests first:
-- `FirstExternalSignIn_CreatesUser_WithEntraObjectIdAndNoPasswordHash`.
+- `FirstExternalSignIn_CreatesUser_WithIssuerAndSubjectAndNoPasswordHash` (the external key is the pair issuer + `sub`, never the email).
 - `SecondSignIn_UpdatesDisplayNameAndEmail_DoesNotDuplicate`.
+- `SameSubject_FromDifferentIssuer_IsADifferentLogin` (no account takeover across IdPs).
 - `DisabledUser_IsRejected_OnSignIn`.
-- `RolesFromEntraAppRoles_MapToApplicationRoles` (claims `roles`).
+- `RolesClaim_IsMappedByTheIssuersClaimMapper` (Keycloak `realm_access.roles` and Entra `roles` both map to CRM roles through `IExternalClaimsMapper` implementations selected by issuer; unknown roles are dropped and logged).
+- `UnknownIssuer_IsRejected` and `IdTokenWithWrongAudienceOrNonce_IsRejected`.
 - `PasswordEndpoints_DoNotExist` (call `/Account/Login`, `/register`, `/forgotPassword`, `/manage`, Identity API routes → 404).
 - `IdentityOptions_AllowNoPasswordSignIn` and `Schema_HasNoUsableCredentialColumns` (PasswordHash always null across the table after any test run).
+- `IdentityProviderOptions_AreValidatedAtStartup` (missing authority, HTTP authority outside Development, missing client secret reference → startup fails).
+- One integration test signs in against the running Keycloak (category `Integration`, skipped with a clear message when Keycloak is not reachable, never silently).
 - Migrations: `AccessMigrations_ApplyToEmptyDatabase` and `NoPendingModelChanges`.
 
-Implement: `User` model and `AccessDbContext : IdentityDbContext`, `UsersController`, `IUserService`, DTOs and mappers;  in schema `access`; `SignInManager` external login only; Microsoft.Identity.Web OIDC registration (config-driven, validated at startup); cookie session; `/api/v1/access/me`; user disable/enable by admin (stub UI later); tenant ID check (only your tenant; reject guests unless configured).
+Implement: `User` model and `AccessDbContext : IdentityDbContext` in schema `access`; `UsersController`, `IUserService`, DTOs and mappers; `SignInManager` external login only; the framework's generic OpenID Connect handler (`Microsoft.AspNetCore.Authentication.OpenIdConnect`), **not** a vendor SDK, registered per entry in `Auth:IdentityProviders` (name, protocol `Oidc`, authority, client ID, secret reference, claim mapper); `IExternalClaimsMapper` with Keycloak and Entra implementations (composition by DI, keyed by provider name); cookie session; `/api/v1/access/me`; user disable and enable by admin (stub UI later). Allowed issuers are an explicit list; for Entra, the tenant check moves into the Entra mapper (S3).
 
-Done when: tests green; ADR-004 updated with what Identity features are intentionally unused.
+Done when: tests green; ADR-004 updated (Identity features intentionally unused; IdP-agnostic external login; external key = issuer + subject).
 
-### S1-7 Dev login (E2)
+Evidence: [docs/evidence/s01/S1-6b-access-oidc.md](../evidence/s01/S1-6b-access-oidc.md); ADR-004 "As built". User disable and enable by an admin, and the security-stamp check that ends a disabled user's live session, are already in S1-10, so they are built there. RP-initiated logout at the IdP comes with the frontend session (S1-9).
+
+Split (~400-line guideline): **S1-6b-1** Access module, users keyed by issuer + subject, claims mappers, no passwords (`ExternalSignInService` and its tests, the migration, `AccessUserCreated`); **S1-6b-2** the OIDC handler per configured provider, startup validation, cookie session, `/api/v1/access/me`, password endpoints absent, the Keycloak integration test and Keycloak in CI.
+
+### ✅ S1-7 Dev login (E2)
 
 Tests first:
 - `DevLogin_InDevelopmentWithFlag_SignsInSelectedPersona`.
 - `DevLogin_InAnyOtherEnvironment_FailsStartupValidation` (Production, Staging, Test-Prod).
 - `DevLogin_Endpoint_NotMapped_WhenDisabled`.
 
-Implement: personas (Admin, Sales, Delivery, Finance, Auditor, ReadOnly) seeded in dev; `make dev` uses them; Playwright and API tests use the same mechanism.
+Implement: personas (Admin, Sales, Delivery, Finance, Auditor, ReadOnly) seeded in dev, with the same names and roles as the Keycloak realm. API tests keep `FakeAuthHandler`; dev login is the fast offline loop; Playwright journeys sign in through Keycloak (S1-9) so the real OIDC flow is under regression test.
+
+Evidence: [docs/evidence/s01/S1-7-dev-login.md](../evidence/s01/S1-7-dev-login.md); ADR-004 "Dev login". Personas are created on their first dev sign-in rather than by a seed step, through the same user store as OIDC sign-ins.
 
 ### S1-8 Security headers and session hardening (E36)
 
@@ -167,28 +194,40 @@ Tests first (Vitest):
 - `RouterGuard_RedirectsUnauthenticated_ToSignIn`.
 - `Nav_HidesItems_WhenRoleMissing`.
 - `Antiforgery_Header_IsSentOnMutations`.
-- Playwright: dev login as Admin, see the shell; as ReadOnly, admin menu absent.
+- Playwright (through Keycloak, real OIDC redirect): sign in as `admin`, see the shell; as `readonly`, admin menu absent; sign-out ends the Keycloak session too (RP-initiated logout).
 
 Implement: session Pinia store, guards, app shell with user menu, sign-out, session-expiry handling (idle 15 minutes with warning; confirm limit with business owner).
 
 ### S1-10 Role administration API (E2)
 
-Tests first: admin can list users and disable a user; non-admin cannot; every change emits an integration event `UserDisabled` (consumed by Audit in S2); optimistic concurrency conflict returns 409.
+Tests first: admin can list users and disable a user; non-admin cannot; every change emits an integration event `UserDisabled` (consumed by Audit in S2); optimistic concurrency conflict returns 409; a disabled user's existing cookie session is rejected on the next request (security stamp check). Roles that come from the IdP are shown read-only; SCIM (S2B) becomes the normal way users are created and disabled.
+
+### S1-11 Retrofit telemetry scaffolding and the lock adapter (E48, E50)
+
+Added in revision 2 (December 2026), after S1-4 and S1-5 were done. Do it with S2-4 and S2-9 if S1 is already closed.
+
+Tests first:
+- `GeneratedModule_RegistersEveryServiceByInterface_AndResolvesFromAFreshContainer` (`ValidateOnBuild`, `ValidateScopes`).
+- `GeneratedModule_HasActivitySourceAndMeter_NamedCrmDotModule` and `GeneratedModule_LogEvents_UseLoggerMessage_WithEventIdsInTheModuleRange` (ADR-018).
+- `TwoRelays_ForSameModule_OnlyOneProcesses` still green after the relay takes the lock through `IDistributedLock` (PostgreSQL adapter uses `pg_try_advisory_lock`, ADR-016, ADR-020).
+- The relay emits a span per message linked to the originating trace, and an `outbox.lag` gauge.
+
+Implement: a `Telemetry/` folder in the module template (`ActivitySource`, `Meter`, `[LoggerMessage]` partial); `IDistributedLock` in `Crm.SharedKernel` with the PostgreSQL implementation registered by the host; regenerate scaffolded modules and keep the outbox drift check green.
 
 ## Compliance evidence
 
 `docs/evidence/s01/`: architecture test output, password-endpoint negative test results, security header scan (`curl -I` output), role matrix draft.
-Matrix rows: NIST 3.1.1, 3.1.2, 3.1.5 (least privilege), 3.5.1–3.5.3 (identification and authentication via Entra), 3.13.15 (session authenticity), E8 MFA and restrict admin privileges (application part).
+Matrix rows: NIST 3.1.1, 3.1.2, 3.1.5 (least privilege), 3.5.1–3.5.3 (identification and authentication through a federated IdP; MFA enforced by the IdP), 3.13.15 (session authenticity), E8 MFA and restrict admin privileges (application part).
 
 ## Definition of done
 
-Stories ticked; `make verify` green; module scaffolder used for Access; architecture tests active in CI; no passwords possible; retrospective appended.
+Stories ticked; `make verify` green; module scaffolder used for Access; architecture tests active in CI; no passwords possible; sign-in works against Keycloak; retrospective appended.
 
 ## Claude kickoff prompt
 
 ```
 Read CLAUDE.md, docs/architecture.md and docs/sprints/s01-kernel-and-access.md.
-Check entry criteria (is S0 merged and make verify green?). Follow the agreed story order in the Stories section (S1-1, S1-2, S1-3, S1-4, S1-5, S1-6, S1-7, S1-8, S1-9, S1-10).
+Check entry criteria (is S0 merged and make verify green?). Follow the agreed story order in the Stories section (S1-1, S1-2, S1-3, S1-4, S1-5, S1-6a, S1-6b, S1-7, S1-8, S1-9, S1-10, S1-11).
 Start with S1-1: restate it, list the first three tests, write the first failing test, run it, then proceed with TDD.
 ```
 

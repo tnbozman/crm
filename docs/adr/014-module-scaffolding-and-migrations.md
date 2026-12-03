@@ -13,7 +13,7 @@ ADR-013 makes each module one library with its own DbContext and schema. S1-4 ne
 3. **Migrations are internal and per schema.** `make migration-add` (`scripts/migration-add.sh`) runs dotnet-ef with the module project as its own startup project (a design-time factory, no database), then makes the generated classes internal and strips the byte order mark. The history table is `<schema>.__EFMigrationsHistory`.
 4. **One connection string**, `ConnectionStrings:Crm` (`ModuleDatabase.ConnectionStringName`), read when a DbContext is first created, so the host starts without one.
 5. **Reset is Development only.** `Crm.Migrator --reset` (make db-reset) drops and recreates the database and is refused in any other `DOTNET_ENVIRONMENT`.
-6. **Proof.** `make check-module-new` (in `make verify`) scaffolds `Zzz` in a temporary copy and requires the build, `make test-arch`, the format checks, the generated tests (unit and SQL Server) and `make db-reset`/`make migrate` to succeed.
+6. **Proof.** `make check-module-new` (in `make verify`) scaffolds `Zzz` in a temporary copy and requires the build, `make test-arch`, the format checks, the generated tests (unit and PostgreSQL since ADR-020) and `make db-reset`/`make migrate` to succeed.
 
 ## Consequences
 

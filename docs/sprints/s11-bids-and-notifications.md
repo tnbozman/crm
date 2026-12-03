@@ -1,4 +1,4 @@
-# Sprint 11 — Bid management and notifications (3 – 14 May 2027)
+# Sprint 11 — Bid management and notifications
 
 **Release**: R2 Deals and bids. **Epics**: E12, E14.
 

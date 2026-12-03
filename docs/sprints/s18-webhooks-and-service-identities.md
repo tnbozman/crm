@@ -1,10 +1,10 @@
-# Sprint 18 — Webhooks and service identities (9 – 20 Aug 2027)
+# Sprint 18 — Webhooks and service identities
 
-**Release**: R4 Automation and integration. **Epics**: E22.
+**Release**: R4 Automation and integration. **Epics**: E22, E47.
 
 ## Goal
 
-Other internal systems can receive signed events and call the CRM using Entra-issued identities, with no API keys.
+Other internal systems can receive signed events and call the CRM with standard OAuth 2.0 client-credentials tokens from an allow-listed issuer (Keycloak service accounts locally; Entra app registrations and managed identities in production), with no API keys.
 
 ## Demo
 
@@ -16,7 +16,7 @@ Other internal systems can receive signed events and call the CRM using Entra-is
 ## Entry criteria
 
 - S17 merged; `make verify` green on `main`.
-- Consumers identified; Entra app registrations approach agreed.
+- Consumers identified; which issuer each consumer uses agreed (Entra app registration or managed identity in production).
 
 ## Stories
 
@@ -48,10 +48,12 @@ Tests first:
 - `UserToken_OnServiceEndpoint_Rejected`
 - `ServiceCaller_CannotExceedItsRole`
 - `ExpiredToken_401`
+- `TokenFromIssuerNotOnAllowList_401`
+- One integration test with a real client-credentials token from Keycloak's `crm-integration-test` service account
 
-Implement: JWT bearer scheme alongside the cookie scheme with separate policies.
+Implement: JWT bearer scheme alongside the cookie scheme with separate policies, validating issuer, audience, lifetime and the role claim through the same per-issuer `IExternalClaimsMapper` composition as user sign-in (S1-6b). The SCIM client from S2B-5 is the first service caller; reuse its validation.
 
-Done when: tested with locally issued test tokens.
+Done when: tested with Keycloak-issued tokens and captured Entra token fixtures.
 
 ### S18-3 Service identity administration
 

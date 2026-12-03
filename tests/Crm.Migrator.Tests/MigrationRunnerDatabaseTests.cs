@@ -1,6 +1,6 @@
 using Crm.Migrator.Tests.Probe;
 using Crm.Testing;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Shouldly;
 using Xunit;
 
@@ -16,7 +16,7 @@ public sealed class MigrationRunnerDatabaseTests(SqlFixture database) : IClassFi
             [new ProbeModule()], MigrationRunnerTests.Configuration(database.ConnectionString), "Production", reset: false, TestContext.Current.CancellationToken);
 
         applied.ShouldBe(["Probe"]);
-        (await ScalarAsync(database.ConnectionString, "SELECT OBJECT_ID('probe.Probes')")).ShouldNotBe(DBNull.Value);
+        (await ScalarAsync(database.ConnectionString, """SELECT to_regclass('probe."Probes"')::text""")).ShouldNotBe(DBNull.Value);
     }
 
     [Fact]
@@ -27,13 +27,13 @@ public sealed class MigrationRunnerDatabaseTests(SqlFixture database) : IClassFi
         await scratch.InitializeAsync();
         try
         {
-            await ScalarAsync(scratch.ConnectionString, "CREATE TABLE dbo.Leftover (Id int NOT NULL); SELECT 1;");
+            await ScalarAsync(scratch.ConnectionString, """CREATE TABLE public."Leftover" ("Id" int NOT NULL); SELECT 1;""");
 
             await MigrationRunner.RunAsync(
                 [new ProbeModule()], MigrationRunnerTests.Configuration(scratch.ConnectionString), "Development", reset: true, TestContext.Current.CancellationToken);
 
-            (await ScalarAsync(scratch.ConnectionString, "SELECT OBJECT_ID('dbo.Leftover')")).ShouldBe(DBNull.Value);
-            (await ScalarAsync(scratch.ConnectionString, "SELECT OBJECT_ID('probe.Probes')")).ShouldNotBe(DBNull.Value);
+            (await ScalarAsync(scratch.ConnectionString, """SELECT to_regclass('public."Leftover"')::text""")).ShouldBe(DBNull.Value);
+            (await ScalarAsync(scratch.ConnectionString, """SELECT to_regclass('probe."Probes"')::text""")).ShouldNotBe(DBNull.Value);
         }
         finally
         {
@@ -43,9 +43,9 @@ public sealed class MigrationRunnerDatabaseTests(SqlFixture database) : IClassFi
 
     private static async Task<object> ScalarAsync(string connectionString, string sql)
     {
-        await using var connection = new SqlConnection(connectionString);
+        await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
-        await using var command = new SqlCommand(sql, connection);
+        await using var command = new NpgsqlCommand(sql, connection);
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) ?? DBNull.Value;
     }
 }

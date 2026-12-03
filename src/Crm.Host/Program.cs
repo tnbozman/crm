@@ -4,7 +4,7 @@ using Crm.SharedKernel.Errors;
 using Crm.Mediator;
 using Crm.SharedKernel.Modules;
 using Crm.SharedKernel.Security;
-using Microsoft.AspNetCore.Authentication;
+using Crm.SharedKernel.Time;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,13 +12,11 @@ builder.Services.AddControllers();
 builder.Services.AddCrmErrorHandling();
 builder.Services.AddOpenApi();
 var modules = new ModuleRegistry(HostModules.All);
+builder.Services.AddCrmClock(); // before the modules, whose TryAdd fallback it replaces
 builder.Services.AddModules(modules, builder.Configuration);
 builder.Services.AddMediator(modules);
 
-builder.Services
-    .AddAuthentication(NoSignInAuthenticationHandler.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, NoSignInAuthenticationHandler>(NoSignInAuthenticationHandler.SchemeName, configureOptions: null);
-
+// Authentication (the CRM session cookie and one OIDC scheme per allowed identity provider) is the Access module's (ADR-004).
 builder.Services.AddCurrentUser();
 builder.Services.AddCrmAuthorization()
     .AddPolicy(HostPolicies.Anonymous, policy => policy.RequireAssertion(_ => true));

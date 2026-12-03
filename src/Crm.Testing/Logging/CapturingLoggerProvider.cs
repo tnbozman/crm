@@ -4,7 +4,11 @@ using Microsoft.Extensions.Logging;
 namespace Crm.Testing.Logging;
 
 /// <summary>One captured log entry: level, category, and the formatted message followed by its structured values.</summary>
-public sealed record CapturedLog(LogLevel Level, string Category, string Line);
+public sealed record CapturedLog(LogLevel Level, string Category, string Line)
+{
+    /// <summary>The event ID and name (catalogued events, ADR-018).</summary>
+    public EventId EventId { get; init; }
+}
 
 /// <summary>Keeps every log entry, with its structured values, for assertions.</summary>
 public sealed class CapturingLoggerProvider : ILoggerProvider
@@ -30,7 +34,7 @@ public sealed class CapturingLoggerProvider : ILoggerProvider
         {
             ArgumentNullException.ThrowIfNull(formatter);
             var values = state is IEnumerable<KeyValuePair<string, object?>> pairs ? string.Join(" ", pairs.Select(p => $"{p.Key}={p.Value}")) : string.Empty;
-            entries.Enqueue(new CapturedLog(logLevel, category, $"{formatter(state, exception)} | {values}"));
+            entries.Enqueue(new CapturedLog(logLevel, category, $"{formatter(state, exception)} | {values}") { EventId = eventId });
         }
     }
 }

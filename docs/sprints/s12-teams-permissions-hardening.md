@@ -1,6 +1,6 @@
-# Sprint 12 — Teams, permissions and R2 hardening (17 – 28 May 2027)
+# Sprint 12 — Teams, permissions and R2 hardening
 
-**Release**: R2 Deals and bids. **Epics**: E13.
+**Release**: R2 Deals and bids. **Epics**: E13, E47.
 
 ## Goal
 
@@ -8,7 +8,7 @@ Access control becomes explicit and verified: team administration, record sharin
 
 ## Demo
 
-1. Admin creates a team and assigns members; visibility of deals changes accordingly.
+1. A group provisioned by SCIM is mapped to a team; adding a member in Keycloak (then `make scim-sync`) changes which deals they see. A local team created by an admin works the same way.
 2. Share a deal with another team with an expiry date; the share lapses.
 3. Show the permission matrix document and the generated test run.
 4. Show masked deal value for a role without Finance view.
@@ -31,8 +31,10 @@ Tests first:
 - `UserInMultipleTeams_SeesUnionOfRecords`
 - `RemovedMember_LosesAccessImmediately`
 - `TeamChange_InvalidatesCachedVisibility`
+- `ScimGroup_MappedToTeam_SyncsMembership` and `ScimGroup_MappedToBusinessUnit_SyncsMembership`
+- `TeamSourcedFromScim_CannotBeEditedLocally` (the IdP is the source of truth; negative test)
 
-Implement: Teams UI and API in Access; visibility scope cache with event invalidation.
+Implement: Teams UI and API in Access; group-to-team and group-to-business-unit mappings extending the S2B-4 role mapping; visibility scope cache invalidated by `GroupMembershipChanged` events.
 
 Done when: tested.
 

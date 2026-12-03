@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Crm.SharedKernel\Crm.SharedKernel.csproj" />
     <ProjectReference Include="..\Crm.Mediator\Crm.Mediator.csproj" />
+    <ProjectReference Include="..\Modules\Crm.Access\Crm.Access.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,8 +43,7 @@
     <Content Remove="wwwroot\**" />
   </ItemGroup>
 
-  <Target Name="BuildFrontend" BeforeTargets="BeforeBuild" Condition="'$(SkipFrontend)' != 'true'"
-          Inputs="@(FrontendInputs)" Outputs="$(MSBuildProjectDirectory)\wwwroot\index.html">
+  <Target Name="BuildFrontend" BeforeTargets="BeforeBuild" Condition="'$(SkipFrontend)' != 'true'" Inputs="@(FrontendInputs)" Outputs="$(MSBuildProjectDirectory)\wwwroot\index.html">
     <Exec Command="pnpm install --frozen-lockfile" WorkingDirectory="$(FrontendDir)" />
     <Exec Command="pnpm run build" WorkingDirectory="$(FrontendDir)" />
   </Target>
