@@ -15,7 +15,7 @@ corepack enable
 
 echo "==> Installing frontend dependencies..."
 if [[ -f "src/web/package.json" ]]; then
-    pnpm --dir src/web install --frozen-lockfile
+    (cd src/web && pnpm install --frozen-lockfile)
 else
     echo "    src/web not yet present — skipping (will run after S0-5)"
 fi
@@ -23,13 +23,13 @@ fi
 echo "==> Installing git hooks..."
 make hooks
 
-echo "==> Waiting for SQL Server at ${CRM_SQL_SERVER:-db}..."
-if [[ -z "${CRM_SQL_PASSWORD:-}" ]]; then
-    echo "    CRM_SQL_PASSWORD not set; skipping (make doctor will report it)."
+echo "==> Waiting for PostgreSQL at ${CRM_DB_HOST:-db}..."
+if [[ -z "${CRM_DB_PASSWORD:-}" ]]; then
+    echo "    CRM_DB_PASSWORD not set; skipping (make doctor will report it)."
 else
     for i in $(seq 1 30); do
-        if sqlcmd -C -S "${CRM_SQL_SERVER:-db}" -U "${CRM_SQL_USER:-sa}" -P "$CRM_SQL_PASSWORD" -Q 'SELECT 1' -b &>/dev/null; then
-            echo "    SQL Server ready."
+        if PGPASSWORD="$CRM_DB_PASSWORD" psql -h "${CRM_DB_HOST:-db}" -U "${CRM_DB_USER:-postgres}" -d postgres -tAc 'SELECT 1' &>/dev/null; then
+            echo "    PostgreSQL ready."
             break
         fi
         echo "    Attempt $i/30 — sleeping 3s..."

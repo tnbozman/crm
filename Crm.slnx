@@ -2,12 +2,27 @@
   <Folder Name="/src/">
     <Project Path="src/Crm.Host/Crm.Host.csproj" />
     <Project Path="src/Crm.Migrator/Crm.Migrator.csproj" />
-    <Project Path="src/Crm.Platform.Testing/Crm.Platform.Testing.csproj" />
-    <Project Path="src/Crm.Platform/Crm.Platform.csproj" />
+    <Project Path="src/Crm.Testing/Crm.Testing.csproj" />
+    <Project Path="src/Crm.Mediator/Crm.Mediator.csproj" />
+    <Project Path="src/Crm.SharedKernel/Crm.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/tests/fixtures/">
+    <Project Path="tests/Fixtures/Fixture.Contracts/Fixture.Contracts.csproj" />
+    <Project Path="tests/Fixtures/Modules/Fixture.Rogue/Fixture.Rogue.csproj" />
+    <Project Path="tests/Fixtures/Modules/Fixture.Sample/Fixture.Sample.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Crm.Access/Crm.Access.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Crm.Architecture.Tests/Crm.Architecture.Tests.csproj" />
     <Project Path="tests/Crm.Host.Tests/Crm.Host.Tests.csproj" />
-    <Project Path="tests/Crm.Platform.Testing.Tests/Crm.Platform.Testing.Tests.csproj" />
+    <Project Path="tests/Crm.Mediator.Tests/Crm.Mediator.Tests.csproj" />
+    <Project Path="tests/Crm.Migrator.Tests/Crm.Migrator.Tests.csproj" />
+    <Project Path="tests/Crm.SharedKernel.Tests/Crm.SharedKernel.Tests.csproj" />
+    <Project Path="tests/Crm.Testing.Tests/Crm.Testing.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Modules/">
+    <Project Path="tests/Modules/Access/Crm.Access.Tests/Crm.Access.Tests.csproj" />
   </Folder>
 </Solution>

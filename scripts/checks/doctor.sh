@@ -23,7 +23,7 @@ else
     fi
 fi
 
-for tool in node pnpm make sqlcmd git; do
+for tool in node pnpm make psql curl openssl git; do
     if ! command -v "$tool" &>/dev/null; then
         fail "$tool not found"
     else
@@ -39,20 +39,33 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# SQL Server connectivity
+# PostgreSQL connectivity
 # ---------------------------------------------------------------------------
 
-SQL_SERVER="${CRM_SQL_SERVER:-}"
-SQL_USER="${CRM_SQL_USER:-sa}"
-SQL_PASS="${CRM_SQL_PASSWORD:-}"
-if [[ -z "$SQL_SERVER" ]]; then
-    fail "CRM_SQL_SERVER not set"
-elif [[ -z "$SQL_PASS" ]]; then
-    fail "CRM_SQL_PASSWORD not set (the devcontainer sets it from docker-compose.yml; rebuild the container)"
-elif sqlcmd -C -S "$SQL_SERVER" -U "$SQL_USER" -P "$SQL_PASS" -Q 'SELECT 1' -b &>/dev/null; then
-    pass "SQL Server at $SQL_SERVER accepts login"
+DB_HOST="${CRM_DB_HOST:-}"
+DB_USER="${CRM_DB_USER:-postgres}"
+if [[ -z "$DB_HOST" ]]; then
+    fail "CRM_DB_HOST not set"
+elif [[ -z "${CRM_DB_PASSWORD:-}" ]]; then
+    fail "CRM_DB_PASSWORD not set (the devcontainer sets it from docker-compose.yml; rebuild the container)"
+elif PGPASSWORD="$CRM_DB_PASSWORD" psql -h "$DB_HOST" -U "$DB_USER" -d postgres -tAc 'SELECT 1' &>/dev/null; then
+    pass "PostgreSQL at $DB_HOST accepts login"
 else
-    fail "SQL Server at $SQL_SERVER did not accept login ($SQL_USER / \$CRM_SQL_PASSWORD)"
+    fail "PostgreSQL at $DB_HOST did not accept login ($DB_USER / \$CRM_DB_PASSWORD)"
+fi
+
+# ---------------------------------------------------------------------------
+# Keycloak (development IdP, S1-6a)
+# ---------------------------------------------------------------------------
+
+if [[ -z "${CRM_KEYCLOAK_URL:-}" ]]; then
+    fail "CRM_KEYCLOAK_URL not set (the devcontainer sets it; rebuild the container)"
+elif ! curl -fsS "$CRM_KEYCLOAK_URL/realms/crm/.well-known/openid-configuration" >/dev/null 2>&1; then
+    fail "Keycloak discovery document not reachable at $CRM_KEYCLOAK_URL/realms/crm (is the keycloak service healthy?)"
+elif bash scripts/checks/keycloak-signin.sh >/dev/null 2>&1; then
+    pass "Keycloak crm realm reachable; every persona signs in with code + PKCE"
+else
+    fail "Keycloak persona sign-in failed: run bash scripts/checks/keycloak-signin.sh for details"
 fi
 
 # ---------------------------------------------------------------------------
