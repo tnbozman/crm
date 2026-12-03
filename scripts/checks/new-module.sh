@@ -53,7 +53,7 @@ expect_dir() { [[ -d "$1" ]] || fail "missing folder $1"; }
 M=src/Modules/Crm.Zzz
 expect_file "$M/Crm.Zzz.csproj"
 expect_file "$M/ZzzModule.cs"
-for folder in Controllers Services Dtos Models Persistence Mapping Validation Handlers Skills; do
+for folder in Controllers Services Dtos Models Persistence Mapping Validation Handlers Skills Telemetry; do
     expect_dir "$M/$folder"
 done
 expect_file "$M/Persistence/ZzzDbContext.cs"
@@ -72,6 +72,10 @@ step "scaffolds Yyy and adds the module exchange fixture (scripts/checks/module-
 sed -i 's|^\(\s*\)services.AddRequestHandler<GetYyyItemSummaryHandler>();|&\n\1services.AddScoped<Crm.Yyy.Services.IZzzMirrorService, Crm.Yyy.Services.ZzzMirrorService>();\n\1services.AddEventSubscriber<Crm.Yyy.Handlers.ZzzItemCreatedSubscriber>();|' \
     src/Modules/Crm.Yyy/YyyModule.cs
 grep -q ZzzItemCreatedSubscriber src/Modules/Crm.Yyy/YyyModule.cs || fail "could not register the exchange subscriber in YyyModule.cs"
+
+step "each module gets its own block of log event IDs, in creation order"
+grep -q 'const int FirstEventId = 4000;' src/Modules/Crm.Zzz/Telemetry/ZzzTelemetry.cs || fail "Zzz did not get the event IDs from 4000"
+grep -q 'const int FirstEventId = 5000;' src/Modules/Crm.Yyy/Telemetry/YyyTelemetry.cs || fail "Yyy did not get the event IDs from 5000"
 
 step "a second scaffold of the same name is refused"
 if "${MAKE[@]}" module-new name=Zzz >/dev/null 2>&1; then

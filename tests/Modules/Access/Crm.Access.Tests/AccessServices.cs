@@ -26,6 +26,17 @@ internal sealed class AccessServices : IAsyncDisposable
 
     private AccessServices(string connectionString, (string Name, string Issuer)[] extraProviders)
     {
+        var services = Compose(connectionString, extraProviders, logs);
+        provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        scope = provider.CreateAsyncScope();
+    }
+
+    /// <summary>
+    /// The Access module's services and what the host provides to every module: the environment (Keycloak is allowed only
+    /// in Development), the message context, the current user (anonymous at sign-in) and the distributed lock.
+    /// </summary>
+    public static ServiceCollection Compose(string connectionString, (string Name, string Issuer)[] extraProviders, ILoggerProvider? logs = null)
+    {
         var settings = new Dictionary<string, string?>
         {
             [$"ConnectionStrings:{ModuleDatabase.ConnectionStringName}"] = connectionString,
@@ -44,16 +55,21 @@ internal sealed class AccessServices : IAsyncDisposable
 
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();
-        services.AddLogging(b => b.AddProvider(logs).SetMinimumLevel(LogLevel.Trace));
-        // What the host provides to every module: the environment (Keycloak is allowed only in Development),
-        // the message context, the current user (anonymous at sign-in) and the distributed lock.
+        services.AddLogging(b =>
+        {
+            if (logs is not null)
+            {
+                b.AddProvider(logs);
+            }
+
+            b.SetMinimumLevel(LogLevel.Trace);
+        });
         services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = Environments.Development });
         services.AddSingleton<IMessageContext>(new TestMessageContext());
         services.AddSingleton<ICurrentUser>(CurrentUser.Anonymous);
         services.AddSingleton<IDistributedLock>(new PostgresDistributedLock(connectionString));
         new AccessModule().AddServices(services, configuration);
-        provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
-        scope = provider.CreateAsyncScope();
+        return services;
     }
 
     public IReadOnlyCollection<CapturedLog> Logs => logs.Entries;

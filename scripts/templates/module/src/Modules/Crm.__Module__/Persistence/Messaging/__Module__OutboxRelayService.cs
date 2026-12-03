@@ -1,3 +1,4 @@
+using Crm.__Module__.Telemetry;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -5,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Crm.__Module__.Persistence.Messaging;
 
 /// <summary>Runs the __Module__ outbox relay in the host until it stops. Generated; keep in step with the template.</summary>
-internal sealed partial class __Module__OutboxRelayService(IServiceScopeFactory scopes, TimeProvider clock, ILogger<__Module__OutboxRelayService> logger)
+internal sealed class __Module__OutboxRelayService(IServiceScopeFactory scopes, TimeProvider clock, ILogger<__Module__OutboxRelayService> logger)
     : BackgroundService
 {
     /// <summary>How long the relay waits when the outbox had nothing to publish, or after an error.</summary>
@@ -29,7 +30,7 @@ internal sealed partial class __Module__OutboxRelayService(IServiceScopeFactory 
             catch (Exception error)
             {
                 // The database may be unavailable for a while: log, wait and try again rather than stop relaying.
-                LogRelayFailed(error);
+                __Module__OutboxLog.RelayFailed(logger, error);
             }
 
             if (published == 0)
@@ -45,7 +46,4 @@ internal sealed partial class __Module__OutboxRelayService(IServiceScopeFactory 
             }
         }
     }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "Outbox relay __Module__ failed; retrying")]
-    private partial void LogRelayFailed(Exception error);
 }

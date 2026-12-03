@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Crm.Access.Telemetry;
 
 /// <summary>
-/// The Access module's catalogued log events (ADR-018, docs/observability/event-catalogue.md, IDs 2000–2999).
+/// The Access module's catalogued log events (ADR-018, docs/observability/event-catalogue.md, IDs from AccessTelemetry.FirstEventId).
 /// Security events: they carry IDs and provider names only, never names, emails or tokens.
 /// </summary>
 internal static partial class AccessLog

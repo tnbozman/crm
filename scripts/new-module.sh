@@ -22,13 +22,29 @@ LOWER=$(tr '[:upper:]' '[:lower:]' <<<"$NAME")
 TEMPLATES=scripts/templates/module
 MARKER="make module-new adds modules above this line"
 
-echo "module-new: generating $NAME (schema $LOWER)"
+# Log event ID blocks (ADR-018, docs/observability/event-catalogue.md): Access and Audit keep their catalogued blocks;
+# every other module gets the next free block of 1000 from 4000, in creation order.
+case "$NAME" in
+    Access) EVENT_BASE=2000 ;;
+    Audit) EVENT_BASE=3000 ;;
+    *)
+        EVENT_BASE=4000
+        shopt -s nullglob
+        for telemetry in src/Modules/Crm.*/Telemetry/*Telemetry.cs; do
+            taken=$(sed -n 's/.*const int FirstEventId = \([0-9][0-9]*\);.*/\1/p' "$telemetry")
+            if [[ -n "$taken" ]] && ((taken >= EVENT_BASE)); then EVENT_BASE=$((taken + 1000)); fi
+        done
+        shopt -u nullglob
+        ;;
+esac
+
+echo "module-new: generating $NAME (schema $LOWER, log event IDs $EVENT_BASE-$((EVENT_BASE + 999)))"
 while IFS= read -r -d '' template; do
     relative=${template#"$TEMPLATES/"}
     target=${relative//__Module__/$NAME}
     target=${target//__module__/$LOWER}
     mkdir -p "$(dirname "$target")"
-    sed -e "s/__Module__/$NAME/g" -e "s/__module__/$LOWER/g" "$template" >"$target"
+    sed -e "s/__Module__/$NAME/g" -e "s/__module__/$LOWER/g" -e "s/__EventBase__/$EVENT_BASE/g" "$template" >"$target"
 done < <(find "$TEMPLATES" -type f -print0 | sort -z)
 
 PROJECT="src/Modules/Crm.$NAME/Crm.$NAME.csproj"
