@@ -19,7 +19,7 @@ export function useSession(user: TestUser | null) {
     http.get('/api/v1/access/me', () =>
       user === null
         ? new HttpResponse(null, { status: 401 })
-        : HttpResponse.json({ id: '1', email: null, ...user }),
+        : HttpResponse.json({ id: '1', email: null, idleTimeoutSeconds: 900, ...user }),
     ),
   )
 }

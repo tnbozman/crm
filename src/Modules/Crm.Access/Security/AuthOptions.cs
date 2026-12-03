@@ -11,6 +11,9 @@ internal sealed class AuthOptions
     /// <summary>The offline Development sign-in as a persona (S1-7). Startup fails if it is enabled anywhere else.</summary>
     public DevLoginOptions DevLogin { get; init; } = new();
 
+    /// <summary>The CRM session cookie's lifetime rules.</summary>
+    public SessionOptions Session { get; init; } = new();
+
     public IdentityProviderOptions? Find(string name) =>
         IdentityProviders.Find(p => string.Equals(p.Name, name, StringComparison.Ordinal));
 }
@@ -49,6 +52,19 @@ internal sealed class IdentityProviderOptions
     /// <summary>True when <paramref name="issuer"/> is this provider's issuer (a trailing slash is ignored).</summary>
     public bool IsIssuer(string issuer) =>
         string.Equals(issuer.TrimEnd('/'), Authority.TrimEnd('/'), StringComparison.Ordinal);
+}
+
+/// <summary><c>Auth:Session</c>: when an unused CRM session ends (NIST 800-171 3.1.11).</summary>
+internal sealed class SessionOptions
+{
+    public static readonly TimeSpan MinimumIdleTimeout = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan MaximumIdleTimeout = TimeSpan.FromHours(8);
+
+    /// <summary>
+    /// The session ends after this long with no request. Every authenticated request renews it. Default 15 minutes,
+    /// pending confirmation by the business owner (S1-9).
+    /// </summary>
+    public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(15);
 }
 
 /// <summary><c>Auth:DevLogin</c>: off unless a Development launch profile turns it on.</summary>

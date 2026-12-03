@@ -38,6 +38,12 @@ internal sealed class AuthOptionsValidator(IHostEnvironment environment, IEnumer
             }
         }
 
+        var idle = options.Session.IdleTimeout;
+        if (idle < SessionOptions.MinimumIdleTimeout || idle > SessionOptions.MaximumIdleTimeout)
+        {
+            failures.Add($"Auth:Session:IdleTimeout must be between {SessionOptions.MinimumIdleTimeout} and {SessionOptions.MaximumIdleTimeout}, not {idle}.");
+        }
+
         if (options.DevLogin.Enabled && !development)
         {
             failures.Add($"Auth:DevLogin:Enabled is allowed only in Development, not {environment.EnvironmentName}.");

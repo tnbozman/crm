@@ -178,6 +178,19 @@ public sealed class IdentityProviderRegistrationTests
         services.GetRequiredService<IOptions<AuthOptions>>().Value.DevLogin.Enabled.ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData("00:00:00")]
+    [InlineData("-00:05:00")]
+    [InlineData("08:00:01")]
+    public void SessionIdleTimeout_OutsideOneMinuteToEightHours_FailsStartupValidation(string idleTimeout)
+    {
+        var settings = new Dictionary<string, string?>(Entra) { ["Auth:Session:IdleTimeout"] = idleTimeout };
+        using var services = Build(settings, Environments.Production);
+
+        Should.Throw<OptionsValidationException>(() => services.GetRequiredService<IOptions<AuthOptions>>().Value)
+            .Message.ShouldContain("IdleTimeout");
+    }
+
     [Fact]
     public void DuplicateProviderNames_AreRejected()
     {
