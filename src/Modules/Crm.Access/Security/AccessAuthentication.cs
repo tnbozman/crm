@@ -1,3 +1,4 @@
+using Crm.SharedKernel.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -17,7 +18,7 @@ namespace Crm.Access.Security;
 /// </summary>
 internal static class AccessAuthentication
 {
-    public const string CookieScheme = "crm-session";
+    public const string CookieScheme = CrmAuthentication.SessionScheme;
 
     /// <summary>Open to anonymous callers: starting a sign-in. Used only by SessionController.SignIn.</summary>
     public const string SignInPolicy = "Access:SignIn";
@@ -35,7 +36,7 @@ internal static class AccessAuthentication
             cookie.Cookie.Name = "__Host-crm-session";
             cookie.Cookie.HttpOnly = true;
             cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            cookie.Cookie.SameSite = SameSiteMode.Lax; // the IdP's redirect back is a top-level navigation
+            cookie.Cookie.SameSite = SameSiteMode.Strict; // set on the IdP callback; the SPA's own calls are same-site (S1-8)
             cookie.ExpireTimeSpan = TimeSpan.FromHours(8);
             cookie.SlidingExpiration = true;
             cookie.Events.OnRedirectToLogin = context => Status(context, StatusCodes.Status401Unauthorized);

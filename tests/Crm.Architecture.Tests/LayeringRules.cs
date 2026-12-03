@@ -58,7 +58,7 @@ internal static partial class LayeringRules
     public static IReadOnlyList<string> ControllerFilesWithTryCatch(IReadOnlyList<Assembly> assemblies) =>
         assemblies
             .Select(ProjectSources.DirectoryOf)
-            .Select(project => Path.Combine(project, "Controllers"))
+            .Select(project => Path.Join(project, "Controllers"))
             .Where(Directory.Exists)
             .SelectMany(folder => Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
             .Where(file => TryBlock().IsMatch(Comments().Replace(File.ReadAllText(file), string.Empty)))

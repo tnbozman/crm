@@ -177,7 +177,7 @@ Implement: personas (Admin, Sales, Delivery, Finance, Auditor, ReadOnly) seeded 
 
 Evidence: [docs/evidence/s01/S1-7-dev-login.md](../evidence/s01/S1-7-dev-login.md); ADR-004 "Dev login". Personas are created on their first dev sign-in rather than by a seed step, through the same user store as OIDC sign-ins.
 
-### S1-8 Security headers and session hardening (E36)
+### ✅ S1-8 Security headers and session hardening (E36)
 
 Tests first (API):
 - `Responses_IncludeSecurityHeaders` (CSP with nonce or hashes, HSTS, X-Content-Type-Options, Referrer-Policy, frame-ancestors none, Permissions-Policy).
@@ -186,6 +186,8 @@ Tests first (API):
 - `Cors_IsDisabled_ForUnknownOrigins`.
 
 Implement: middleware and Vite-compatible CSP for dev.
+
+Evidence: [docs/evidence/s01/S1-8-security-headers.md](../evidence/s01/S1-8-security-headers.md). S1-9's API client must send `X-XSRF-TOKEN` from the `__Host-XSRF-TOKEN` cookie on POST, PUT, PATCH and DELETE.
 
 ### S1-9 Frontend session, route guards and shell (E2, E46)
 

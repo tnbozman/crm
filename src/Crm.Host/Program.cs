@@ -17,11 +17,24 @@ builder.Services.AddModules(modules, builder.Configuration);
 builder.Services.AddMediator(modules);
 
 // Authentication (the CRM session cookie and one OIDC scheme per allowed identity provider) is the Access module's (ADR-004).
+builder.Services.AddCrmAntiforgery();
+builder.Services.AddHsts(hsts =>
+{
+    hsts.MaxAge = TimeSpan.FromDays(365);
+    hsts.IncludeSubDomains = true;
+    hsts.ExcludedHosts.Clear(); // the host sits behind the platform's TLS front end; never exempt a name
+});
 builder.Services.AddCurrentUser();
 builder.Services.AddCrmAuthorization()
     .AddPolicy(HostPolicies.Anonymous, policy => policy.RequireAssertion(_ => true));
 
 var app = builder.Build();
+
+app.UseCrmSecurityHeaders();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -32,6 +45,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseAuthentication();
+app.UseCrmAntiforgery();
 app.UseAuthorization();
 
 app.MapControllers();
