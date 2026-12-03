@@ -27,11 +27,11 @@ public sealed class DevPersonasTests
     private static string RealmFile()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Crm.slnx")))
+        while (directory is not null && !File.Exists(Path.Join(directory.FullName, "Crm.slnx")))
         {
             directory = directory.Parent;
         }
 
-        return Path.Combine(directory?.FullName ?? throw new InvalidOperationException("Crm.slnx not found"), ".devcontainer", "keycloak", "crm-realm.json");
+        return Path.Join(directory?.FullName ?? throw new InvalidOperationException("Crm.slnx not found"), ".devcontainer", "keycloak", "crm-realm.json");
     }
 }
