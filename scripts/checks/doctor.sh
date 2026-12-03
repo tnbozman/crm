@@ -23,7 +23,7 @@ else
     fi
 fi
 
-for tool in node pnpm make psql git; do
+for tool in node pnpm make psql curl openssl git; do
     if ! command -v "$tool" &>/dev/null; then
         fail "$tool not found"
     else
@@ -52,6 +52,20 @@ elif PGPASSWORD="$CRM_DB_PASSWORD" psql -h "$DB_HOST" -U "$DB_USER" -d postgres 
     pass "PostgreSQL at $DB_HOST accepts login"
 else
     fail "PostgreSQL at $DB_HOST did not accept login ($DB_USER / \$CRM_DB_PASSWORD)"
+fi
+
+# ---------------------------------------------------------------------------
+# Keycloak (development IdP, S1-6a)
+# ---------------------------------------------------------------------------
+
+if [[ -z "${CRM_KEYCLOAK_URL:-}" ]]; then
+    fail "CRM_KEYCLOAK_URL not set (the devcontainer sets it; rebuild the container)"
+elif ! curl -fsS "$CRM_KEYCLOAK_URL/realms/crm/.well-known/openid-configuration" >/dev/null 2>&1; then
+    fail "Keycloak discovery document not reachable at $CRM_KEYCLOAK_URL/realms/crm (is the keycloak service healthy?)"
+elif bash scripts/checks/keycloak-signin.sh >/dev/null 2>&1; then
+    pass "Keycloak crm realm reachable; every persona signs in with code + PKCE"
+else
+    fail "Keycloak persona sign-in failed: run bash scripts/checks/keycloak-signin.sh for details"
 fi
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,216 @@
+{
+  "realm": "crm",
+  "displayName": "CRM (development)",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      {
+        "name": "Admin",
+        "description": "Administers the CRM"
+      },
+      {
+        "name": "Auditor",
+        "description": "Reads the audit trail"
+      },
+      {
+        "name": "Delivery",
+        "description": "Delivery team member"
+      },
+      {
+        "name": "Finance",
+        "description": "Finance team member"
+      },
+      {
+        "name": "ReadOnly",
+        "description": "Reads CRM data only"
+      },
+      {
+        "name": "Sales",
+        "description": "Sales team member"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "crm-web",
+      "name": "CRM web (development)",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "crm-web-dev-secret-not-for-production",
+      "redirectUris": [
+        "https://localhost:5001/signin-oidc"
+      ],
+      "webOrigins": [
+        "https://localhost:5001"
+      ],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "publicClient": false,
+      "frontchannelLogout": true,
+      "protocol": "openid-connect",
+      "attributes": {
+        "realm_client": "false",
+        "post.logout.redirect.uris": "https://localhost:5001/signout-callback-oidc",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "pkce.code.challenge.method": "S256"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "protocolMappers": [
+        {
+          "name": "realm roles as roles claim",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "introspection.token.claim": "true",
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": []
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@crm.example",
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev_Only_Persona_Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Admin"
+      ]
+    },
+    {
+      "username": "auditor",
+      "enabled": true,
+      "email": "auditor@crm.example",
+      "emailVerified": true,
+      "firstName": "Avery",
+      "lastName": "Auditor",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev_Only_Persona_Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Auditor"
+      ]
+    },
+    {
+      "username": "delivery",
+      "enabled": true,
+      "email": "delivery@crm.example",
+      "emailVerified": true,
+      "firstName": "Dana",
+      "lastName": "Delivery",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev_Only_Persona_Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Delivery"
+      ]
+    },
+    {
+      "username": "finance",
+      "enabled": true,
+      "email": "finance@crm.example",
+      "emailVerified": true,
+      "firstName": "Fin",
+      "lastName": "Finance",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev_Only_Persona_Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Finance"
+      ]
+    },
+    {
+      "username": "readonly",
+      "enabled": true,
+      "email": "readonly@crm.example",
+      "emailVerified": true,
+      "firstName": "Reese",
+      "lastName": "Readonly",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev_Only_Persona_Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ReadOnly"
+      ]
+    },
+    {
+      "username": "sales",
+      "enabled": true,
+      "email": "sales@crm.example",
+      "emailVerified": true,
+      "firstName": "Sam",
+      "lastName": "Sales",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev_Only_Persona_Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Sales"
+      ]
+    }
+  ]
+}

@@ -127,7 +127,7 @@ Done when: two sample modules exchange a query and an event through the mediator
 
 Evidence: [docs/evidence/s01/S1-5-module-outbox.md](../evidence/s01/S1-5-module-outbox.md); ADR-015. Split into S1-5a (outbox and relay), S1-5b (inbox) and S1-5c (drift check and module exchange). The conformance suite is in `Crm.Testing` without EF Core: each module's test project supplies a harness. The two sample modules (Zzz, Yyy) exist only in `make check-module-new`'s temporary copy, with the fixture in `scripts/checks/module-exchange`, because committed sample messages would sit in the production `Crm.Mediator`. Code lives in each module's `Persistence/Messaging`; tables are `OutboxMessages` and `InboxMessages`. Module API tests use a database with every module migrated. Open: retention of processed rows, and a system identity for subscribers that need to send queries.
 
-### S1-6a Keycloak identity provider in the devcontainer (E47)
+### ✅ S1-6a Keycloak identity provider in the devcontainer (E47)
 
 *As a developer I sign in through a real standards-based IdP locally, with no cloud tenant.*
 
@@ -140,6 +140,8 @@ Tests first (`scripts/checks/keycloak-config.sh` in `make lint`; `make doctor` f
 Implement: the `keycloak` service (`start-dev`, H2 or a `keycloak` database on the `db` service), realm-as-code import, VS Code port forwarding for 8080 (localhost only), `make keycloak-export` to save realm changes back to the file. **Verify, do not assume:** the issuer URL must be the same for the browser (`http://localhost:8080`) and for the host's back-channel calls from the app container; set the Keycloak hostname options so the front-channel URL is `localhost` and the back channel resolves `keycloak`, and record the working settings in `docs/environment.md`.
 
 Done when: `make doctor` green; the discovery document is reachable; personas can sign in to the Keycloak account console.
+
+Evidence: [docs/evidence/s01/S1-6a-keycloak.md](../evidence/s01/S1-6a-keycloak.md). The realm needs no database: `start-dev` keeps it in its dev file store and re-imports `crm-realm.json` at start.
 
 ### S1-6b Access module with ASP.NET Core Identity, external OIDC login only (E2, E47)
 

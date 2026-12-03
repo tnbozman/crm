@@ -86,6 +86,7 @@ lint: format-check   ## C# format check, ESLint, Prettier check, vue-tsc
 	@bash scripts/checks/vscode-config.sh
 	@bash scripts/checks/ci-config.sh
 	@bash scripts/checks/devcontainer-config.sh
+	@bash scripts/checks/keycloak-config.sh
 	@bash scripts/checks/module-outbox-drift.sh
 	cd $(WEB) && pnpm lint
 	cd $(WEB) && pnpm typecheck
@@ -168,7 +169,7 @@ scim-sync:       ## push Keycloak users and groups to the CRM over SCIM
 	$(call todo,S2B-6,make scim-sync runs tools/Crm.ScimSync)
 
 keycloak-export: ## save Keycloak realm changes back to .devcontainer/keycloak/crm-realm.json
-	$(call todo,S1-6a,make keycloak-export exports the crm realm)
+	@bash scripts/keycloak-export.sh
 
 dast:            ## OWASP ZAP baseline against the local host
 	$(call todo,S2A-3,make dast runs the ZAP baseline scan)

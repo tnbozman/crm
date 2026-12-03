@@ -133,18 +133,18 @@ Notes: the `workspaces/crm` path must match `workspaceFolder`; the `postgres` pa
 Two more compose services, following the same rule as `db`: **no published ports**, reached from the app container by service name and from the developer's browser through VS Code port forwarding (localhost only). Pin exact image versions after querying the registry; the values below are examples.
 
 ```yaml
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2        # verify the latest 26.x tag
+  keycloak:                                        # as built in S1-6a (.devcontainer/docker-compose.yml)
+    image: quay.io/keycloak/keycloak:26.8.2
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: *dev-keycloak-password   # development only, public
       KC_HEALTH_ENABLED: "true"
-      # Issuer must be identical for the browser and the host's back channel. Verify the hostname
-      # options in S1-6a (front channel http://localhost:8080, back channel http://keycloak:8080).
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     volumes:
       - ./keycloak:/opt/keycloak/data/import:ro
-    healthcheck: { test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000"], interval: 10s, retries: 20 }
+    healthcheck: # bash /dev/tcp GET of http://127.0.0.1:9000/health/ready, expecting "UP" (the image has no curl)
 
   otel:
     image: mcr.microsoft.com/dotnet/aspire-dashboard:<tag>   # pin the current tag after checking the registry
@@ -156,6 +156,20 @@ Two more compose services, following the same rule as `db`: **no published ports
 - `.devcontainer/keycloak/crm-realm.json` is the realm as code: OIDC client `crm-web`, SAML client `crm-saml`, service accounts `crm-scim-sync` and `crm-integration-test`, realm roles matching `Roles`, the SCIM Realm API toggle on, and synthetic personas. `make keycloak-export` writes realm changes back to it.
 - Host configuration for Development (`appsettings.Development.json`, no secrets): `Auth:IdentityProviders` with `keycloak-oidc` and `keycloak-saml` entries. Production configuration names only Entra.
 - `make doctor` checks both services are healthy and the OIDC discovery document is reachable.
+
+**Keycloak issuer and hostnames (verified in S1-6a with Keycloak 26.8.2).** `KC_HOSTNAME=http://localhost:8080` fixes the issuer and every browser-facing endpoint to the URL the developer's browser uses through VS Code forwarding. `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` makes requests that arrive as `http://keycloak:8080` (the app container's back channel, `CRM_KEYCLOAK_URL`) get back-channel endpoints on that host. Discovery fetched from the app container therefore returns:
+
+| Field | Value |
+| --- | --- |
+| `issuer` | `http://localhost:8080/realms/crm` |
+| `authorization_endpoint`, `end_session_endpoint` | `http://localhost:8080/realms/crm/protocol/openid-connect/...` (browser) |
+| `token_endpoint`, `jwks_uri` | `http://keycloak:8080/realms/crm/protocol/openid-connect/...` (back channel) |
+
+So the host validates tokens against the issuer the browser saw, and never needs `localhost:8080` to resolve inside the app container. `scripts/checks/keycloak-signin.sh` (run by `make doctor`) signs in every persona through `crm-web` with the authorization code flow and PKCE from the app container, and checks the token issuer and `roles` claim; it also proves a wrong password and a request without PKCE are refused.
+
+**Development values (public, never reused):** Keycloak admin `admin` / `Dev_Only_Keycloak_Passw0rd!` (compose anchor, `CRM_KEYCLOAK_ADMIN_PASSWORD` in the app container); personas `admin`, `auditor`, `delivery`, `finance`, `readonly`, `sales` with password `Dev_Only_Persona_Passw0rd!` and `<name>@crm.example` emails; `crm-web` client secret `crm-web-dev-secret-not-for-production`. `scripts/checks/keycloak-config.sh` (in `make lint`) fails on any other secret, email domain, user or private key in the realm file.
+
+**`make keycloak-export`** reads the realm through the admin API's partial export and rewrites `crm-realm.json`, keeping only the realm settings the file already names, realm roles, `crm-*` clients (secret reset to the published value) and the existing personas (the partial export leaves users out). Review the diff before committing.
 
 New make targets: `event-catalogue`, `event-catalogue-check` (in `verify`), `scim-sync`, `keycloak-export`, `dast`, `check-github`, `verify-release tag=<v>`.
 

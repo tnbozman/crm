@@ -2,6 +2,8 @@
 # container receives it as CRM_DB_PASSWORD (make doctor, post-create, Crm.Testing.SqlFixture).
 # Never used outside the devcontainer; Azure uses Microsoft Entra authentication with managed identity (CLAUDE.md).
 x-dev-db-password: &dev-db-password "Dev_Only_Passw0rd!"
+# Development-only Keycloak admin password (master realm). Public by design, never reused anywhere else.
+x-dev-keycloak-password: &dev-keycloak-password "Dev_Only_Keycloak_Passw0rd!"
 
 services:
   app:
@@ -14,8 +16,11 @@ services:
     environment:
       CRM_DB_USER: postgres
       CRM_DB_PASSWORD: *dev-db-password
+      CRM_KEYCLOAK_ADMIN_PASSWORD: *dev-keycloak-password
     depends_on:
       db:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
 
   db:
@@ -32,6 +37,35 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+
+  # OIDC, SAML and SCIM reference IdP for development and CI only; production uses Entra ID (ADR-004).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: *dev-keycloak-password
+      KC_HEALTH_ENABLED: "true"
+      # The issuer is what the browser sees (http://localhost:8080 through VS Code forwarding). Requests that arrive
+      # as http://keycloak:8080 (the app container's back channel) get back-channel endpoints (token, JWKS) on that
+      # host, while the issuer and the browser endpoints stay on localhost (docs/environment.md).
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    # No published ports: the admin and persona passwords are public. VS Code forwards "keycloak:8080" (localhost only).
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      # The image has no curl: ask the management interface (port 9000) over bash's /dev/tcp.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
 
 volumes:
   pgdata:
