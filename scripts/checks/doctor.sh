@@ -23,7 +23,7 @@ else
     fi
 fi
 
-for tool in node pnpm make sqlcmd git; do
+for tool in node pnpm make psql git; do
     if ! command -v "$tool" &>/dev/null; then
         fail "$tool not found"
     else
@@ -39,20 +39,19 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# SQL Server connectivity
+# PostgreSQL connectivity
 # ---------------------------------------------------------------------------
 
-SQL_SERVER="${CRM_SQL_SERVER:-}"
-SQL_USER="${CRM_SQL_USER:-sa}"
-SQL_PASS="${CRM_SQL_PASSWORD:-}"
-if [[ -z "$SQL_SERVER" ]]; then
-    fail "CRM_SQL_SERVER not set"
-elif [[ -z "$SQL_PASS" ]]; then
-    fail "CRM_SQL_PASSWORD not set (the devcontainer sets it from docker-compose.yml; rebuild the container)"
-elif sqlcmd -C -S "$SQL_SERVER" -U "$SQL_USER" -P "$SQL_PASS" -Q 'SELECT 1' -b &>/dev/null; then
-    pass "SQL Server at $SQL_SERVER accepts login"
+DB_HOST="${CRM_DB_HOST:-}"
+DB_USER="${CRM_DB_USER:-postgres}"
+if [[ -z "$DB_HOST" ]]; then
+    fail "CRM_DB_HOST not set"
+elif [[ -z "${CRM_DB_PASSWORD:-}" ]]; then
+    fail "CRM_DB_PASSWORD not set (the devcontainer sets it from docker-compose.yml; rebuild the container)"
+elif PGPASSWORD="$CRM_DB_PASSWORD" psql -h "$DB_HOST" -U "$DB_USER" -d postgres -tAc 'SELECT 1' &>/dev/null; then
+    pass "PostgreSQL at $DB_HOST accepts login"
 else
-    fail "SQL Server at $SQL_SERVER did not accept login ($SQL_USER / \$CRM_SQL_PASSWORD)"
+    fail "PostgreSQL at $DB_HOST did not accept login ($DB_USER / \$CRM_DB_PASSWORD)"
 fi
 
 # ---------------------------------------------------------------------------

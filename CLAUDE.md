@@ -9,8 +9,8 @@ An internal-only CRM for a defence consultancy that also builds products. It mus
 ## Stack (do not substitute without an ADR in `docs/adr/`)
 
 - Backend: .NET 10, ASP.NET Core, ASP.NET Core Identity (external login only), the framework's generic OpenID Connect and JWT bearer handlers (no vendor identity SDK), a SAML 2.0 service-provider library chosen in ADR-017, EF Core code-first with migrations, OpenTelemetry, Microsoft.Extensions.AI and Microsoft Agent Framework (Claude and OpenAI providers).
-- Database: SQL Server through EF Core only (devcontainer: `db` service; production: Azure SQL). Provider-specific SQL sits behind interfaces (ADR-016).
-- Devcontainer services: `db` (SQL Server), `keycloak` (OIDC, SAML and SCIM reference IdP), `otel` (Aspire dashboard for traces, metrics and logs).
+- Database: PostgreSQL 18 through EF Core (Npgsql provider) only (devcontainer and CI: `db` service, `postgres:18`; production: Azure Database for PostgreSQL flexible server with Microsoft Entra authentication). Provider-specific SQL sits behind interfaces (ADR-016, ADR-020).
+- Devcontainer services: `db` (PostgreSQL), `keycloak` (OIDC, SAML and SCIM reference IdP), `otel` (Aspire dashboard for traces, metrics and logs).
 - Frontend: Vue 3 + TypeScript + Vite, Pinia, Vue Router, OpenVue (PrimeVue fork, unstyled mode) + Tailwind CSS.
 - Tooling: `make` is the only interface; devcontainer; VS Code.
 - The .NET build builds the frontend into `src/Crm.Host/wwwroot`; the backend serves it. Never add a second server for the SPA in production.
@@ -22,7 +22,7 @@ make help          list targets
 make build         backend + frontend
 make test          all tests (backend, architecture, frontend)
 make test-unit     fast tests only (no database)
-make test-int      tests needing SQL Server
+make test-int      tests needing PostgreSQL
 make test-web      Vitest
 make lint          dotnet format check, ESLint, Prettier check, vue-tsc
 make format        apply formatting
@@ -51,8 +51,8 @@ Rules:
 
 - Never write production code without a failing test that requires it. Never edit a test to make it pass unless the requirement changed (say so explicitly).
 - One behaviour per test. Name tests `Method_Scenario_ExpectedResult` (C#) or `it('does X when Y')` (TS).
-- Do not mock the database. Persistence and API tests use real SQL Server through the fixtures in `Crm.Testing`. Mock only true external boundaries (Graph, finance system, AI providers).
-- Test pyramid per module: model and mapper unit tests (no I/O) → service tests (real SQL, own schema) → controller tests through `WebApplicationFactory` with fake auth → a few Playwright journeys. Mock a service only when testing a controller's HTTP behaviour in isolation is clearer; prefer end-to-end HTTP tests.
+- Do not mock the database. Persistence and API tests use real PostgreSQL through the fixtures in `Crm.Testing`. Mock only true external boundaries (Graph, finance system, AI providers).
+- Test pyramid per module: model and mapper unit tests (no I/O) → service tests (real PostgreSQL, own schema) → controller tests through `WebApplicationFactory` with fake auth → a few Playwright journeys. Mock a service only when testing a controller's HTTP behaviour in isolation is clearer; prefer end-to-end HTTP tests.
 - Every module has a migrations test: migrations apply to an empty database, and `HasPendingModelChanges()` is false.
 - Every permission rule has a negative test (the user who must not see or do it).
 - Every story ends with the *Done when* list in its sprint file satisfied and `make verify` green.
@@ -62,7 +62,7 @@ Rules:
 
 The test suite *is* the regression strategy: every behaviour that matters is pinned by a test at the lowest layer that can prove it, and the suite runs automatically at each stage. See `docs/testing.md` for the full table.
 
-- **Pyramid**: many unit tests (models, mappers, validators, services with fakes for external boundaries), fewer integration tests (real SQL, real HTTP through `WebApplicationFactory`), a handful of Playwright journeys. Do not test through the UI what a unit or API test can prove.
+- **Pyramid**: many unit tests (models, mappers, validators, services with fakes for external boundaries), fewer integration tests (real PostgreSQL, real HTTP through `WebApplicationFactory`), a handful of Playwright journeys. Do not test through the UI what a unit or API test can prove.
 - **Contracts are snapshot tests**: OpenAPI document, generated client, SCIM schemas, integration event payloads, the log event catalogue. A changed snapshot is a reviewed contract change, never a quick accept.
 - **When tests run**: pre-commit `make lint test-unit`; pre-push and every PR `make verify`; `main` adds DAST and CodeQL; nightly adds `Performance`, full ZAP and the SCIM reference run; release tags rerun everything.
 - **No flaky tests**: a flaky test is a bug; fix it in the same sprint. Never retry-until-green, never skip.
@@ -74,7 +74,7 @@ The test suite *is* the regression strategy: every behaviour that matters is pin
 - Depend on interfaces you own, injected through constructors. No service locator (`IServiceProvider` only in composition code and factories), no `static` mutable state, no `new` of services inside services.
 - Time, IDs and randomness come from injected abstractions (`TimeProvider`, an ID generator) so tests are deterministic; `DateTime.Now`, `DateTime.UtcNow` and `Guid.NewGuid` in module code are banned by BannedApiAnalyzers.
 - Configuration through the options pattern with validation and `ValidateOnStart`. Invalid configuration fails startup, with a test.
-- Each module registers its own services in `IModule.AddServices`; the host composes modules and picks implementations (for example the IdP claims mapper, the AI provider, the SQL Server lock). Tests build the real container with `ValidateOnBuild` and `ValidateScopes`.
+- Each module registers its own services in `IModule.AddServices`; the host composes modules and picks implementations (for example the IdP claims mapper, the AI provider, the PostgreSQL advisory lock). Tests build the real container with `ValidateOnBuild` and `ValidateScopes`.
 - Variation points are interfaces with more than one implementation in the code or tests (for example `IExternalClaimsMapper` for Keycloak and Entra). Do not add an interface with a single implementation unless it is a boundary you need to fake in tests.
 
 ## Observability rules
@@ -115,7 +115,7 @@ The test suite *is* the regression strategy: every behaviour that matters is pin
 - Sign-in only through allow-listed external IdPs over OIDC or SAML 2.0. External logins are keyed by issuer + subject (or NameID), never by email. No password endpoints, no password hashes, no registration UI. A test proves it.
 - Users and groups are created, updated and deactivated through SCIM 2.0 in production; manual user creation is off outside Development.
 - Development login and the Keycloak IdP configuration exist only when `Environment=Development`. Startup validation fails in any other environment.
-- The repository is public: no secrets, internal hostnames, tenant IDs or real personal data in code, tests, fixtures, realm exports or docs. The Keycloak and SQL development passwords are public by design and never reused.
+- The repository is public: no secrets, internal hostnames, tenant IDs or real personal data in code, tests, fixtures, realm exports or docs. The Keycloak and PostgreSQL development passwords are public by design and never reused.
 - GitHub: actions pinned by SHA; workflows start with `permissions: contents: read`; never use `pull_request_target` with a checkout of PR code; no new workflow without `zizmor` and `actionlint` passing. Production deploys only artifacts whose build-provenance attestation verifies (S2A-5, S3-3).
 - No secrets in code, config files, tests or logs. Use user-secrets locally, managed identity and Key Vault in Azure. Connection strings contain no passwords in Azure.
 - Every endpoint requires authorisation by default (fallback policy). Opening an endpoint needs a named policy and a test.

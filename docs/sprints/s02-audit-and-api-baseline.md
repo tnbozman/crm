@@ -21,14 +21,14 @@ Every data change in any module is recorded in a tamper-resistant audit log writ
 
 ### S2-1 Audit module (E3)
 
-Tests first (persistence, real SQL):
+Tests first (persistence, real PostgreSQL):
 - `Audit_Append_StoresEntryWithActorTimeCorrelationAndModule`.
-- `AuditTable_RejectsUpdateAndDelete_ForRuntimeLogin` (create a restricted SQL login in the fixture mirroring production permissions).
+- `AuditTable_RejectsUpdateAndDelete_ForRuntimeLogin` (create a restricted PostgreSQL role in the fixture mirroring production grants).
 - `AuditEntries_CannotBeReadByNonAuditorRole` (API).
 - `Audit_IsIdempotent_ForDuplicateEvents` (inbox).
 - Migrations tests as standard.
 
-Implement: `Crm.Audit` (scaffolded) with `audit.audit_entries` (ID, occurred-at, actor ID, actor name snapshot, module, entity type, entity ID, action, changes JSON, correlation ID (= W3C trace ID), source IP, result), insert-only grants documented in `infra/sql/permissions.sql`, hash chaining column (`prev_hash`, `hash`) so tampering is detectable, an `AuditEntryRecorded` event and `GetAuditEntries` query in `Crm.Mediator.Contracts.Audit` (messages only, ADR-009), query API for Auditor role with paging and filters.
+Implement: `Crm.Audit` (scaffolded) with `audit.audit_entries` (ID, occurred-at, actor ID, actor name snapshot, module, entity type, entity ID, action, changes JSON, correlation ID (= W3C trace ID), source IP, result), insert-only grants documented in `infra/db/permissions.sql`, hash chaining column (`prev_hash`, `hash`) so tampering is detectable, an `AuditEntryRecorded` event and `GetAuditEntries` query in `Crm.Mediator.Contracts.Audit` (messages only, ADR-009), query API for Auditor role with paging and filters.
 
 ### S2-2 Automatic change auditing for modules (E3)
 
@@ -72,11 +72,11 @@ Implement:
 *As the CTO I want data access to rest on standards, so that the database engine is a decision we can revisit.*
 
 Tests first (architecture):
-- `Modules_UseOnlyEfCore_ForDataAccess` (no `System.Data.Odbc`, `Dapper` or raw `SqlConnection` in module code; ADO.NET only in `Crm.Migrator` and provider adapters).
-- `ProviderSpecificSql_IsConfinedToAdapters` (`sp_getapplock`, `OPENJSON`, `rowversion` configuration helpers and full-text calls appear only in `*.SqlServer` adapter classes behind interfaces).
+- `Modules_UseOnlyEfCore_ForDataAccess` (no `System.Data.Odbc`, `Dapper` or raw `NpgsqlConnection`/`DbConnection` in module code; ADO.NET only in `Crm.Migrator` and provider adapters).
+- `ProviderSpecificSql_IsConfinedToAdapters` (advisory locks, `jsonb` operators, the `xmin` concurrency helper and full-text calls appear only in `*.Postgres` adapter classes behind interfaces).
 - `RawSql_IsParameterised` (only `FromSql`/`SqlQuery` with interpolated parameters; `FromSqlRaw` banned).
 
-Implement: ADR-016 (EF Core is the data access standard; SQL Server provider for dev, CI and Azure SQL; ODBC is not used inside the application because EF Core has no ODBC provider; external tools reach the database through standard ODBC/JDBC drivers only via read-only reporting views, S23-6; a second provider is added only with a conformance job). Move the S1-5 lock and concurrency helpers behind adapters if not already done.
+Implement: ADR-016 (EF Core is the data access standard; PostgreSQL provider (Npgsql) for dev, CI and Azure Database for PostgreSQL flexible server, ADR-020; ODBC is not used inside the application because EF Core has no ODBC provider; external tools reach the database through standard ODBC/JDBC drivers only via read-only reporting views, S23-6; a second provider is added only with a conformance job). Move the S1-5 lock and concurrency helpers behind adapters if not already done.
 
 ### S2-5 API conventions (E46)
 
@@ -123,7 +123,7 @@ Stories ticked (S2-8 optional); `make verify` green; audit trail and trace visib
 ```
 Read CLAUDE.md, docs/architecture.md and docs/sprints/s02-audit-and-api-baseline.md.
 Verify S1 is complete. Plan the order (S2-4 first so every later story emits catalogued events, then S2-9, S2-1, S2-2, S2-3, S2-5, S2-6, S2-7, S2-8).
-For S2-1, write the SQL-permission test first: it must fail because the restricted login does not exist yet.
+For S2-1, write the database-permission test first: it must fail because the restricted role does not exist yet.
 ```
 
 ## Retrospective

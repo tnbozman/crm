@@ -16,7 +16,7 @@ internal sealed class ProbeModule : IModule
     public Assembly ControllersAssembly => typeof(ProbeModule).Assembly;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration) =>
-        services.AddDbContext<ProbeDbContext>(options => options.UseSqlServer(
+        services.AddDbContext<ProbeDbContext>(options => options.UseNpgsql(
             configuration.GetConnectionString(ModuleDatabase.ConnectionStringName),
             sql => sql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, "probe")));
 }
@@ -31,5 +31,5 @@ internal sealed class ProbeDbContext(DbContextOptions<ProbeDbContext> options) :
 internal sealed class CreateProbes : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder) =>
-        migrationBuilder.Sql("CREATE TABLE probe.Probes (Id int NOT NULL PRIMARY KEY);");
+        migrationBuilder.Sql("""CREATE TABLE probe."Probes" ("Id" int NOT NULL PRIMARY KEY);""");
 }

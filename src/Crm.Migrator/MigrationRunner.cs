@@ -1,8 +1,8 @@
 using Crm.SharedKernel.Modules;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Crm.Migrator;
 
@@ -63,28 +63,27 @@ public static class MigrationRunner
 
     private static async Task RecreateDatabaseAsync(string connectionString, CancellationToken cancellationToken)
     {
-        var target = new SqlConnectionStringBuilder(connectionString);
-        var database = target.InitialCatalog is { Length: > 0 } name
+        var target = new NpgsqlConnectionStringBuilder(connectionString);
+        var database = target.Database is { Length: > 0 } name
             ? name
-            : throw new InvalidOperationException("Reset needs a database name (Initial Catalog) in the connection string.");
+            : throw new InvalidOperationException("Reset needs a database name (Database) in the connection string.");
 
-        target.InitialCatalog = "master";
-        await using (var connection = new SqlConnection(target.ConnectionString))
+        // Pooled connections to the database would block the drop and are dead afterwards.
+        NpgsqlConnection.ClearAllPools();
+
+        target.Database = "postgres";
+        await using var connection = new NpgsqlConnection(target.ConnectionString);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        // Identifiers cannot be parameters; quote_ident makes the name safe to splice into DDL.
+        await using var quote = new NpgsqlCommand("SELECT quote_ident(@database)", connection);
+        quote.Parameters.AddWithValue("database", database);
+        var quoted = (string)(await quote.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
+
+        foreach (var sql in new[] { $"DROP DATABASE IF EXISTS {quoted} WITH (FORCE);", $"CREATE DATABASE {quoted};" })
         {
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            await using var command = new SqlCommand(
-                """
-                DECLARE @quoted nvarchar(258) = QUOTENAME(@database);
-                IF DB_ID(@database) IS NOT NULL
-                    EXEC (N'ALTER DATABASE ' + @quoted + N' SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE ' + @quoted + N';');
-                EXEC (N'CREATE DATABASE ' + @quoted + N';');
-                """,
-                connection);
-            command.Parameters.AddWithValue("@database", database);
+            await using var command = new NpgsqlCommand(sql, connection);
             await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
-
-        // Pooled connections to the dropped database are dead.
-        SqlConnection.ClearAllPools();
     }
 }

@@ -1,6 +1,6 @@
 using Crm.__Module__.Persistence;
 using Crm.Testing;
-using Microsoft.Data.SqlClient;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
@@ -13,7 +13,7 @@ public sealed class ModelTests
     public void Model_HasNoPendingChanges_AgainstTheMigrations()
     {
         using var db = new __Module__DbContext(
-            __Module__Persistence.Configure(new DbContextOptionsBuilder<__Module__DbContext>(), "Server=model-only;Database=none").Options);
+            __Module__Persistence.Configure(new DbContextOptionsBuilder<__Module__DbContext>(), "Host=model-only;Database=none").Options);
 
         db.Database.HasPendingModelChanges().ShouldBeFalse("run make migration-add module=__Module__ name=<Change>");
     }
@@ -25,10 +25,10 @@ public sealed class MigrationsTests(__Module__Database database) : IClassFixture
     [Fact]
     public async Task Migrations_ApplyToEmptyDatabase_InTheModuleSchemaOnly()
     {
-        await using var connection = new SqlConnection(database.ConnectionString);
+        await using var connection = new NpgsqlConnection(database.ConnectionString);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
-        await using var command = new SqlCommand(
-            "SELECT DISTINCT s.name FROM sys.tables t JOIN sys.schemas s ON s.schema_id = t.schema_id", connection);
+        await using var command = new NpgsqlCommand(
+            "SELECT DISTINCT table_schema FROM information_schema.tables WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema')", connection);
         await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
         var schemas = new List<string>();
         while (await reader.ReadAsync(TestContext.Current.CancellationToken))

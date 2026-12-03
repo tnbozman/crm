@@ -7,5 +7,5 @@ namespace Crm.__Module__.Persistence;
 internal sealed class __Module__DesignTimeDbContextFactory : IDesignTimeDbContextFactory<__Module__DbContext>
 {
     public __Module__DbContext CreateDbContext(string[] args) =>
-        new(__Module__Persistence.Configure(new DbContextOptionsBuilder<__Module__DbContext>(), "Server=design-time-only;Database=none").Options);
+        new(__Module__Persistence.Configure(new DbContextOptionsBuilder<__Module__DbContext>(), "Host=design-time-only;Database=none").Options);
 }

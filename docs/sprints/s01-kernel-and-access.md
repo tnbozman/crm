@@ -29,7 +29,7 @@ The module system exists and is enforced by tests. A user signs in through stand
 - S1-4 and S1-6 are expected to be split (~400-line guideline). S1-10, and possibly S1-9's Playwright work, are the candidates to move to S2 if the sprint runs long.
 - Decided at kickoff: cross-module communication only through an in-house `IMediator`; Contracts hold only messages; each module owns its outbox, inbox and relay, so `Crm.Platform` stays free of EF Core and the S0-9 rule is unchanged (ADR-009). S1-1, S1-3 and S1-5 below reflect it.
 - Decision still needed: the idle session limit (S1-9, business owner).
-- **Revised 2026-12-03 (open source, standards-based identity).** S1-6 is split into S1-6a (Keycloak in the devcontainer, realm as code) and S1-6b (Access module over generic OIDC). Microsoft.Identity.Web is no longer used; Entra becomes one OIDC configuration in S3. S1-4 and S1-5 were already done, so their additions (template telemetry scaffolding, ADR-018; the SQL Server lock behind an interface, ADR-016) are a new follow-up story, S1-11. Order: S1-6a → S1-6b → S1-7 → S1-8 → S1-9 → S1-10 → S1-11.
+- **Revised 2026-12-03 (open source, standards-based identity).** S1-6 is split into S1-6a (Keycloak in the devcontainer, realm as code) and S1-6b (Access module over generic OIDC). Microsoft.Identity.Web is no longer used; Entra becomes one OIDC configuration in S3. S1-4 and S1-5 were already done, so their additions (template telemetry scaffolding, ADR-018; the database lock behind an interface, ADR-016) are a new follow-up story, S1-11. Order: S1-6a → S1-6b → S1-7 → S1-8 → S1-9 → S1-10 → S1-11.
 
 **Renumbering.** Sprint 0 evidence notes and commits made before the renumbering use the old IDs:
 
@@ -117,7 +117,7 @@ Tests first (persistence, real SQL; written once as a conformance suite in `Crm.
 - `Relay_PublishesPendingMessages_ThroughMediator_AndMarksProcessed`.
 - `Relay_Retries_FailedHandler_WithBackoff_ThenDeadLetters`.
 - `Handler_ReceivingSameMessageTwice_RunsOnce` (inbox in the subscriber's schema).
-- `TwoRelays_ForSameModule_OnlyOneProcesses` (`sp_getapplock`, per-module resource).
+- `TwoRelays_ForSameModule_OnlyOneProcesses` (`sp_getapplock`, per-module resource; a PostgreSQL advisory lock since ADR-020).
 - `Relay_ResumesAfterRestart_WithoutLosingMessages`.
 - `scripts/checks/module-outbox-drift.sh` (in `make verify`) fails on a planted change to one module's outbox code.
 
@@ -201,10 +201,10 @@ Added in revision 2 (December 2026), after S1-4 and S1-5 were done. Do it with S
 Tests first:
 - `GeneratedModule_RegistersEveryServiceByInterface_AndResolvesFromAFreshContainer` (`ValidateOnBuild`, `ValidateScopes`).
 - `GeneratedModule_HasActivitySourceAndMeter_NamedCrmDotModule` and `GeneratedModule_LogEvents_UseLoggerMessage_WithEventIdsInTheModuleRange` (ADR-018).
-- `TwoRelays_ForSameModule_OnlyOneProcesses` still green after the relay takes the lock through `IDistributedLock` (SQL Server adapter uses `sp_getapplock`, ADR-016).
+- `TwoRelays_ForSameModule_OnlyOneProcesses` still green after the relay takes the lock through `IDistributedLock` (PostgreSQL adapter uses `pg_try_advisory_lock`, ADR-016, ADR-020).
 - The relay emits a span per message linked to the originating trace, and an `outbox.lag` gauge.
 
-Implement: a `Telemetry/` folder in the module template (`ActivitySource`, `Meter`, `[LoggerMessage]` partial); `IDistributedLock` in `Crm.SharedKernel` with the SQL Server implementation registered by the host; regenerate scaffolded modules and keep the outbox drift check green.
+Implement: a `Telemetry/` folder in the module template (`ActivitySource`, `Meter`, `[LoggerMessage]` partial); `IDistributedLock` in `Crm.SharedKernel` with the PostgreSQL implementation registered by the host; regenerate scaffolded modules and keep the outbox drift check green.
 
 ## Compliance evidence
 

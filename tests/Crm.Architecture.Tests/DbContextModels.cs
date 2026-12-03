@@ -10,7 +10,7 @@ internal static class DbContextModels
     public static IModel Load(Type dbContextType)
     {
         var builder = (DbContextOptionsBuilder)Activator.CreateInstance(typeof(DbContextOptionsBuilder<>).MakeGenericType(dbContextType))!;
-        builder.UseSqlServer("Server=model-inspection-only;Database=none"); // never opened
+        builder.UseNpgsql("Host=model-inspection-only;Database=none"); // never opened
 
         using var context = (DbContext)Activator.CreateInstance(dbContextType, builder.Options)!;
         return context.GetService<IDesignTimeModel>().Model;

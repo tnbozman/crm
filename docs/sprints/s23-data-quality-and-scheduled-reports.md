@@ -81,11 +81,11 @@ Done when: tested.
 
 Tests first:
 - `ReportingViews_ExposeOnlyApprovedColumns` (snapshot of the `reporting_ext` schema: no masked fields, no handling-marked records, no personal contact details unless approved).
-- `ReportingReader_CanSelectViews_CannotSelectModuleTables_OrWrite` (restricted database user in the SQL fixture, as in S2-1).
-- `ReportingViews_ApplyBusinessUnitScope` through row-level security keyed on the caller's Entra group (negative test with a second business unit).
+- `ReportingReader_CanSelectViews_CannotSelectModuleTables_OrWrite` (restricted PostgreSQL role in the fixture, as in S2-1).
+- `ReportingViews_ApplyBusinessUnitScope` through PostgreSQL row-level security policies keyed on the caller's Entra group (negative test with a second business unit).
 - `ReportingViews_AreBuiltFromProjections_NotModuleTables` (architecture test: views select from the Reporting module's projections only, keeping module boundaries).
 
-Implement: a `reporting_ext` schema owned by the Reporting module with versioned views (`v1_deals`, `v1_organisations`), created by migrations; access through Entra-authenticated users in a reporting group over the standard Microsoft ODBC Driver for SQL Server or JDBC driver; connection guide in `docs/reporting-connectivity.md`; audit of reporting logins through SQL auditing (S3-6). Breaking a view needs a new version; old versions kept for one release.
+Implement: a `reporting_ext` schema owned by the Reporting module with versioned views (`v1_deals`, `v1_organisations`), created by migrations; access through Entra-authenticated users in a reporting group over the open-source PostgreSQL drivers, psqlODBC (ODBC) or pgJDBC (JDBC) (verify which clients support Entra token sign-in at kickoff, ADR-020); connection guide in `docs/reporting-connectivity.md`; audit of reporting sessions through pgaudit (S3-6). Breaking a view needs a new version; old versions kept for one release.
 
 Done when: an Excel or Power BI connection over ODBC is demonstrated with a reporting user and the negative tests pass.
 

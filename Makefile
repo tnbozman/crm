@@ -9,11 +9,11 @@ OPENAPI := openapi/Crm.Host.json
 # (a filter matched nothing in a project); real failures still exit non-zero.
 TEST := dotnet test --solution $(SLN) -p:SkipFrontend=true --ignore-exit-code 8
 
-# The dev database (devcontainer db service). The connection string is built from the devcontainer's CRM_SQL_*
+# The dev database (devcontainer db service). The connection string is built from the devcontainer's CRM_DB_*
 # variables and passed in the environment, never on a command line. --reset is refused outside Development.
 DEV_DB ?= crm
 MIGRATOR = @DOTNET_ENVIRONMENT=Development \
-	ConnectionStrings__Crm="Server=$${CRM_SQL_SERVER:?set by the devcontainer};Database=$(DEV_DB);User ID=$${CRM_SQL_USER:-sa};Password=$${CRM_SQL_PASSWORD:?set by the devcontainer};TrustServerCertificate=true" \
+	ConnectionStrings__Crm="Host=$${CRM_DB_HOST:?set by the devcontainer};Database=$(DEV_DB);Username=$${CRM_DB_USER:-postgres};Password=$${CRM_DB_PASSWORD:?set by the devcontainer}" \
 	dotnet run --project src/Crm.Migrator -p:SkipFrontend=true --
 
 # Stub for work owned by a later story: $(call todo,<story>,<message>). No commas in the message.
@@ -30,7 +30,7 @@ todo = @echo "TODO($(1)): $(2)" >&2
 help:            ## list targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-18s %s\n", $$1, $$2}'
 
-doctor:          ## check environment is ready (tools, SQL Server, VS Code config)
+doctor:          ## check environment is ready (tools, PostgreSQL, VS Code config)
 	@bash scripts/checks/doctor.sh
 
 setup:           ## restore backend and frontend dependencies
@@ -66,7 +66,7 @@ dev-web:         ## Vite dev server only (http://localhost:5173; the debugger ru
 test-unit:       ## tests that need no database
 	$(TEST) --filter-not-trait "Category=Integration" --filter-not-trait "Category=Architecture"
 
-test-int:        ## tests needing SQL Server
+test-int:        ## tests needing PostgreSQL
 	$(TEST) --filter-trait "Category=Integration"
 
 test-arch:       ## architecture tests
