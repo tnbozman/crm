@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using Crm.Testing;
 using Crm.Testing.Outbox;
 using Xunit;
@@ -8,5 +9,5 @@ namespace Crm.Access.Tests.Persistence;
 [Trait("Category", TestCategories.Integration)]
 public sealed class AccessOutboxConformanceTests(AccessDatabase database) : OutboxConformanceTests, IClassFixture<AccessDatabase>
 {
-    protected override IOutboxHarness CreateHarness(TimeProvider clock) => new AccessOutboxHarness(database, clock);
+    protected override IOutboxHarness CreateHarness(TimeProvider clock, IMeterFactory meters) => new AccessOutboxHarness(database, clock, meters);
 }

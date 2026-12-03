@@ -1,5 +1,9 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using Crm.Mediator;
 using Npgsql;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using Xunit;
@@ -17,17 +21,25 @@ public abstract class OutboxConformanceTests : IAsyncLifetime
     /// <summary>The clock the outbox and relays read; tests move it to make retries due.</summary>
     protected FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 14, 9, 0, 0, TimeSpan.Zero));
 
-    private IOutboxHarness Harness => harness ??= CreateHarness(Clock);
+    private readonly ServiceProvider metrics = new ServiceCollection().AddMetrics().BuildServiceProvider();
 
-    /// <summary>The module's harness over a migrated test database, reading <paramref name="clock"/>.</summary>
-    protected abstract IOutboxHarness CreateHarness(TimeProvider clock);
+    /// <summary>This test's own meter factory, so it observes only the measurements of the relays it runs.</summary>
+    private IMeterFactory Meters => metrics.GetRequiredService<IMeterFactory>();
+
+    private IOutboxHarness Harness => harness ??= CreateHarness(Clock, Meters);
+
+    /// <summary>
+    /// The module's harness over a migrated test database, reading <paramref name="clock"/>; its relays create their meters
+    /// from <paramref name="meters"/>.
+    /// </summary>
+    protected abstract IOutboxHarness CreateHarness(TimeProvider clock, IMeterFactory meters);
 
     public async ValueTask InitializeAsync() => await Harness.ResetAsync();
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
+        await metrics.DisposeAsync();
         GC.SuppressFinalize(this);
-        return ValueTask.CompletedTask;
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -186,6 +198,63 @@ public abstract class OutboxConformanceTests : IAsyncLifetime
 
         (await Harness.CountInboxSubscriberChangesAsync(envelope.MessageId, Cancellation))
             .ShouldBe(1, "the inbox record is saved with the change, so a failed delivery is not marked received");
+    }
+
+    [Fact]
+    public async Task Relay_EmitsASpanPerMessage_LinkedToTheTraceThatWroteIt()
+    {
+        using var origin = new Activity("outbox-conformance-origin").SetIdFormat(ActivityIdFormat.W3C).Start();
+        var messageId = await Harness.SaveChangeWithEventAsync(commit: true, Cancellation);
+        origin.Stop();
+        var spans = new ConcurrentQueue<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == Harness.TelemetryName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = span =>
+            {
+                if (span.Links.Any(link => link.Context.TraceId == origin.TraceId))
+                {
+                    spans.Enqueue(span);
+                }
+            },
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        await Harness.RunRelayOnceAsync(new RecordingEventPublisher(), Cancellation);
+
+        var span = spans.ShouldHaveSingleItem("one span for the message, linked to the trace that wrote it");
+        span.Links.ShouldHaveSingleItem().Context.SpanId.ShouldBe(origin.SpanId);
+        span.Kind.ShouldBe(ActivityKind.Producer);
+        span.GetTagItem("messaging.message.id").ShouldBe(messageId.ToString());
+        span.Status.ShouldNotBe(ActivityStatusCode.Error);
+    }
+
+    [Fact]
+    public async Task Relay_RecordsOutboxLag_AsTheAgeOfTheOldestWaitingMessage()
+    {
+        var lags = new ConcurrentQueue<double>();
+        using var listener = new MeterListener
+        {
+            InstrumentPublished = (instrument, meterListener) =>
+            {
+                if (instrument.Meter.Scope == Meters && instrument.Meter.Name == Harness.TelemetryName && instrument.Name == "outbox.lag")
+                {
+                    meterListener.EnableMeasurementEvents(instrument);
+                }
+            },
+        };
+        listener.SetMeasurementEventCallback<double>((_, lag, _, _) => lags.Enqueue(lag));
+        listener.Start();
+
+        var messageId = await Harness.SaveChangeWithEventAsync(commit: true, Cancellation);
+        Clock.Advance(TimeSpan.FromSeconds(30));
+        var failing = new RecordingEventPublisher { OnPublish = (_, _) => throw new InvalidOperationException("subscriber failed") };
+        await Harness.RunRelayOnceAsync(failing, Cancellation);
+        Clock.SetUtcNow((await Harness.FindOutboxMessageAsync(messageId, Cancellation)).ShouldNotBeNull().NextAttemptAt);
+        await Harness.RunRelayOnceAsync(new RecordingEventPublisher(), Cancellation);
+
+        lags.ToList().ShouldBe([30d, 0d], "the message had waited 30 seconds when its delivery failed, and none waits once it is published");
     }
 
     private MessageEnvelope Envelope() =>

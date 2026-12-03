@@ -14,6 +14,9 @@ public interface IOutboxHarness
     /// <summary>The module's SQL schema.</summary>
     string Schema { get; }
 
+    /// <summary>The module's ActivitySource and Meter name, Crm.&lt;Module&gt; (ADR-018).</summary>
+    string TelemetryName { get; }
+
     /// <summary>Deletes every row in the module's tables, keeping the schema.</summary>
     Task ResetAsync();
 
@@ -28,7 +31,8 @@ public interface IOutboxHarness
 
     /// <summary>
     /// One pass of a new relay instance (its own DbContext, as after a restart) publishing through
-    /// <paramref name="publisher"/>. Returns how many messages it published.
+    /// <paramref name="publisher"/>, with its metrics from the meter factory the harness was created with. Returns how many
+    /// messages it published.
     /// </summary>
     Task<int> RunRelayOnceAsync(IEventPublisher publisher, CancellationToken cancellationToken);
 

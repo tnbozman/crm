@@ -20,8 +20,8 @@ public sealed class __Module__ModuleTests
 {
     [Fact]
     public void Module_RegistersEveryServiceByInterface() =>
-        ModuleRegistrations.ConcreteRegistrations(ModuleServices(), typeof(__Module__Module).Assembly, allowed: [typeof(__Module__DbContext), typeof(__Module__OutboxRelay)])
-            .ShouldBeEmpty("services are registered by interface; the DbContext is used directly, and only its hosted service resolves the relay");
+        ModuleRegistrations.ConcreteRegistrations(ModuleServices(), typeof(__Module__Module).Assembly, allowed: [typeof(__Module__DbContext), typeof(__Module__OutboxRelay), typeof(OutboxMetrics)])
+            .ShouldBeEmpty("services are registered by interface; the DbContext is used directly, and the relay and its metrics belong to the relay alone");
 
     [Fact]
     public void Module_Services_ResolveFromAFreshContainer() =>
@@ -42,6 +42,7 @@ public sealed class __Module__ModuleTests
             .Build();
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddMetrics();
         services.AddSingleton<IMessageContext>(new TestMessageContext());
         services.AddSingleton<ICurrentUser>(CurrentUser.Anonymous);
         services.AddSingleton<IDistributedLock>(new PostgresDistributedLock("Host=localhost;Database=unused"));

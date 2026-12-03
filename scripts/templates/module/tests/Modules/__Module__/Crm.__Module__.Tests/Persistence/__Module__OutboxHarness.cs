@@ -1,7 +1,9 @@
+using System.Diagnostics.Metrics;
 using Crm.Host.Persistence;
 using Crm.__Module__.Models;
 using Crm.__Module__.Persistence;
 using Crm.__Module__.Persistence.Messaging;
+using Crm.__Module__.Telemetry;
 using Crm.Mediator;
 using Crm.Mediator.Contracts.__Module__;
 using Crm.SharedKernel.Security;
@@ -13,13 +15,15 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Crm.__Module__.Tests.Persistence;
 
 /// <summary>Adapts the __Module__ outbox, relay and inbox to the shared conformance suite.</summary>
-internal sealed class __Module__OutboxHarness(__Module__Database database, TimeProvider clock) : IOutboxHarness
+internal sealed class __Module__OutboxHarness(__Module__Database database, TimeProvider clock, IMeterFactory meters) : IOutboxHarness
 {
     private const string ConformanceItemName = "Outbox conformance";
 
     public string ConnectionString => database.ConnectionString;
 
     public string Schema => __Module__DbContext.Schema;
+
+    public string TelemetryName => __Module__Telemetry.Name;
 
     public Task ResetAsync() => database.ResetAsync();
 
@@ -55,7 +59,7 @@ internal sealed class __Module__OutboxHarness(__Module__Database database, TimeP
         await using var services = new ServiceCollection().AddSingleton(publisher).BuildServiceProvider();
         await using var db = database.CreateDbContext();
         var relay = new __Module__OutboxRelay(
-            db, services.GetRequiredService<IServiceScopeFactory>(), clock, new PostgresDistributedLock(database.ConnectionString), NullLogger<__Module__OutboxRelay>.Instance);
+            db, services.GetRequiredService<IServiceScopeFactory>(), clock, new PostgresDistributedLock(database.ConnectionString), new OutboxMetrics(meters), NullLogger<__Module__OutboxRelay>.Instance);
         return await relay.RunOnceAsync(cancellationToken);
     }
 

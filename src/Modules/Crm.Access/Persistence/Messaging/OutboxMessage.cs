@@ -5,7 +5,7 @@ namespace Crm.Access.Persistence.Messaging;
 /// <summary>An integration event waiting in this module's outbox for the relay (ADR-009). Generated; keep in step with the template.</summary>
 internal sealed class OutboxMessage
 {
-    public OutboxMessage(MessageEnvelope envelope)
+    public OutboxMessage(MessageEnvelope envelope, string? traceParent = null)
     {
         ArgumentNullException.ThrowIfNull(envelope);
         MessageId = envelope.MessageId;
@@ -16,6 +16,7 @@ internal sealed class OutboxMessage
         CausationId = envelope.CausationId;
         OriginatingUserId = envelope.OriginatingUserId;
         NextAttemptAt = envelope.OccurredAt;
+        TraceParent = traceParent;
     }
 
     /// <summary>For EF Core.</summary>
@@ -41,6 +42,9 @@ internal sealed class OutboxMessage
     public Guid? CausationId { get; private set; }
 
     public Guid? OriginatingUserId { get; private set; }
+
+    /// <summary>The W3C traceparent of the trace that wrote the message, or null when there was none.</summary>
+    public string? TraceParent { get; private set; }
 
     public int Attempts { get; private set; }
 

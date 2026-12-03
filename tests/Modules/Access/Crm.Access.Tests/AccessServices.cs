@@ -64,6 +64,7 @@ internal sealed class AccessServices : IAsyncDisposable
 
             b.SetMinimumLevel(LogLevel.Trace);
         });
+        services.AddMetrics();
         services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = Environments.Development });
         services.AddSingleton<IMessageContext>(new TestMessageContext());
         services.AddSingleton<ICurrentUser>(CurrentUser.Anonymous);
