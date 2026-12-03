@@ -62,7 +62,7 @@ internal sealed class SessionOptions
 
     /// <summary>
     /// The session ends after this long with no request. Every authenticated request renews it. Default 15 minutes,
-    /// pending confirmation by the business owner (S1-9).
+    /// confirmed by the business owner on 2026-12-03 (S1-9b).
     /// </summary>
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(15);
 }

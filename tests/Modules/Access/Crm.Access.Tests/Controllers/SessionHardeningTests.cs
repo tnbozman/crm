@@ -1,4 +1,7 @@
 using System.Net;
+using System.Net.Http.Json;
+using Crm.Access.Dtos;
+using Microsoft.EntityFrameworkCore;
 using Crm.Testing;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Shouldly;
@@ -58,5 +61,51 @@ public sealed class SessionHardeningTests(AccessHostDatabase database) : IClassF
         using var response = await client.SendAsync(request, Cancellation);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task DisabledUser_ExistingSession_IsRejectedOnTheNextRequest()
+    {
+        await using var factory = new AccessApiFactory(database.ConnectionString, devLogin: true);
+        using var client = factory.CreateClient(Https);
+        (await client.PostAsync(new Uri("/api/v1/access/dev-sign-in/delivery", UriKind.Relative), null, Cancellation)).Dispose();
+        var me = (await client.GetFromJsonAsync<MeResponse>(new Uri("/api/v1/access/me", UriKind.Relative), Cancellation)).ShouldNotBeNull();
+
+        await using (var db = database.CreateDbContext())
+        {
+            var user = await db.Users.SingleAsync(u => u.Id == me.Id, Cancellation);
+            user.Disable();
+            await db.SaveChangesAsync(Cancellation);
+        }
+
+        using var response = await client.GetAsync(new Uri("/api/v1/access/me", UriKind.Relative), Cancellation);
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, "the session's security stamp no longer matches");
+
+        await using (var db = database.CreateDbContext())
+        {
+            var user = await db.Users.SingleAsync(u => u.Id == me.Id, Cancellation);
+            user.Enable();
+            await db.SaveChangesAsync(Cancellation);
+        }
+    }
+
+    [Fact]
+    public async Task SessionOfAUserWhoseStampChanged_IsRejected_EvenOnceEnabledAgain()
+    {
+        await using var factory = new AccessApiFactory(database.ConnectionString, devLogin: true);
+        using var client = factory.CreateClient(Https);
+        (await client.PostAsync(new Uri("/api/v1/access/dev-sign-in/finance", UriKind.Relative), null, Cancellation)).Dispose();
+        var me = (await client.GetFromJsonAsync<MeResponse>(new Uri("/api/v1/access/me", UriKind.Relative), Cancellation)).ShouldNotBeNull();
+
+        await using (var db = database.CreateDbContext())
+        {
+            var user = await db.Users.SingleAsync(u => u.Id == me.Id, Cancellation);
+            user.Disable();
+            user.Enable();
+            await db.SaveChangesAsync(Cancellation);
+        }
+
+        using var response = await client.GetAsync(new Uri("/api/v1/access/me", UriKind.Relative), Cancellation);
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, "enabling a user again does not revive sessions from before the disable");
     }
 }
