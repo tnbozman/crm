@@ -169,6 +169,8 @@ So the host validates tokens against the issuer the browser saw, and never needs
 
 **Development values (public, never reused):** Keycloak admin `admin` / `Dev_Only_Keycloak_Passw0rd!` (compose anchor, `CRM_KEYCLOAK_ADMIN_PASSWORD` in the app container); personas `admin`, `auditor`, `delivery`, `finance`, `readonly`, `sales` with password `Dev_Only_Persona_Passw0rd!` and `<name>@crm.example` emails; `crm-web` client secret `crm-web-dev-secret-not-for-production`. `scripts/checks/keycloak-config.sh` (in `make lint`) fails on any other secret, email domain, user or private key in the realm file.
 
+**Dev login (S1-7).** `make dev` runs the host with the `https` launch profile, which sets `Auth__DevLogin__Enabled=true`. Then `POST https://localhost:5001/api/v1/access/dev-sign-in/<persona>` (`admin`, `auditor`, `delivery`, `finance`, `readonly`, `sales`) starts a session as that persona without Keycloak. The route does not exist when the flag is off, and the host refuses to start with the flag on outside Development.
+
 **`make keycloak-export`** reads the realm through the admin API's partial export and rewrites `crm-realm.json`, keeping only the realm settings the file already names, realm roles, `crm-*` clients (secret reset to the published value) and the existing personas (the partial export leaves users out). Review the diff before committing.
 
 New make targets: `event-catalogue`, `event-catalogue-check` (in `verify`), `scim-sync`, `keycloak-export`, `dast`, `check-github`, `verify-release tag=<v>`.

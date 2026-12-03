@@ -12,7 +12,7 @@ namespace Crm.Access.Tests;
 /// The real host, with the Access module's connection string pointing at a test database and keycloak-oidc configured as
 /// in Development. The provider's discovery document is static, so a challenge needs no running Keycloak.
 /// </summary>
-public sealed class AccessApiFactory(string connectionString) : TestWebAppFactory<Program>
+public sealed class AccessApiFactory(string connectionString, bool devLogin = false) : TestWebAppFactory<Program>
 {
     public const string Provider = "keycloak-oidc";
     public const string Authority = "http://localhost:8080/realms/crm";
@@ -27,6 +27,7 @@ public sealed class AccessApiFactory(string connectionString) : TestWebAppFactor
             .UseSetting("Auth:IdentityProviders:0:ClientId", "crm-web")
             .UseSetting("Auth:IdentityProviders:0:ClientSecret", "test-only-secret")
             .UseSetting("Auth:IdentityProviders:0:ClaimsMapper", "Keycloak")
+            .UseSetting("Auth:DevLogin:Enabled", devLogin ? "true" : "false")
             .ConfigureTestServices(services => services.Configure<OpenIdConnectOptions>(Provider, oidc =>
                 oidc.Configuration = new OpenIdConnectConfiguration { Issuer = Authority, AuthorizationEndpoint = AuthorizationEndpoint }));
 }

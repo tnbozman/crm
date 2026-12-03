@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -40,6 +41,9 @@ internal static class AccessAuthentication
             cookie.Events.OnRedirectToLogin = context => Status(context, StatusCodes.Status401Unauthorized);
             cookie.Events.OnRedirectToAccessDenied = context => Status(context, StatusCodes.Status403Forbidden);
         });
+
+        var devLogin = configuration.GetValue<bool>($"{AuthOptions.SectionName}:DevLogin:Enabled");
+        services.Configure<MvcOptions>(mvc => mvc.Conventions.Add(new DevLoginConvention(devLogin)));
 
         // Schemes are fixed at startup from configuration; AuthOptionsValidator fails startup on a bad or duplicate entry.
         var providers = configuration.GetSection(AuthOptions.SectionName).Get<AuthOptions>()?.IdentityProviders ?? [];

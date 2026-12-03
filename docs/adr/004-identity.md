@@ -32,6 +32,10 @@ Passwords, lockout counters for passwords, two-factor in the CRM, email confirma
 - Endpoints: `GET /api/v1/access/sign-in/{provider}?returnUrl=` (policy `Access:SignIn`, anonymous; local return URLs only), `POST /api/v1/access/sign-out` and `GET /api/v1/access/me` (policy `SignedIn`). No password, registration or Identity API routes exist (tested).
 - Sign-out ends the CRM session only; signing out of the IdP (RP-initiated logout) comes with the frontend session in S1-9. User disable and enable by an admin, and re-checking the security stamp so a disabled user's live session ends, are S1-10.
 
+## Dev login (S1-7)
+
+For a fast offline loop, Development can sign in as one of the Keycloak realm's personas without Keycloak: `POST /api/v1/access/dev-sign-in/{persona}`. The personas have the realm's names, emails and roles (tested against `crm-realm.json`) and become users through the same store, keyed by the issuer `urn:crm:dev-login` and the persona name. The endpoint exists only when `Auth:DevLogin:Enabled` is true (the `https` launch profile sets it), and startup validation fails if it is on in any environment other than Development. API tests keep `FakeAuthHandler`; Playwright journeys sign in through Keycloak (S1-9).
+
 ## Consequences
 
 - Entra becomes configuration (S3-5) rather than code; switching or adding an IdP needs a mapper and configuration only.

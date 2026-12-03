@@ -5,7 +5,7 @@ namespace Crm.Access.Security;
 
 /// <summary>
 /// Startup validation of the identity provider allow-list (ADR-004, CLAUDE.md security rules): every provider is complete,
-/// names are unique, and outside Development every authority is HTTPS and no Keycloak provider is configured.
+/// names are unique, and outside Development every authority is HTTPS, no Keycloak provider is configured and dev login is off.
 /// </summary>
 internal sealed class AuthOptionsValidator(IHostEnvironment environment, IEnumerable<IExternalClaimsMapper> mappers)
     : IValidateOptions<AuthOptions>
@@ -36,6 +36,11 @@ internal sealed class AuthOptionsValidator(IHostEnvironment environment, IEnumer
                     $"{at}: identity provider addresses must use HTTPS outside Development.");
                 Check(provider.ClaimsMapper != "Keycloak", $"{at}: the Keycloak identity provider exists only in Development.");
             }
+        }
+
+        if (options.DevLogin.Enabled && !development)
+        {
+            failures.Add($"Auth:DevLogin:Enabled is allowed only in Development, not {environment.EnvironmentName}.");
         }
 
         foreach (var duplicate in options.IdentityProviders.GroupBy(p => p.Name, StringComparer.Ordinal).Where(g => g.Count() > 1))
