@@ -16,11 +16,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Crm.Platform\Crm.Platform.csproj" />
+    <ProjectReference Include="..\Crm.SharedKernel\Crm.SharedKernel.csproj" />
+    <ProjectReference Include="..\Crm.Mediator\Crm.Mediator.csproj" />
+    <ProjectReference Include="..\Modules\Crm.Access\Crm.Access.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Crm.Host.Tests" />
+    <InternalsVisibleTo Include="Crm.Architecture.Tests" />
   </ItemGroup>
 
   <!-- The Vue app (src/web) is built into wwwroot by dotnet build. Skip with -p:SkipFrontend=true. -->
@@ -40,8 +43,7 @@
     <Content Remove="wwwroot\**" />
   </ItemGroup>
 
-  <Target Name="BuildFrontend" BeforeTargets="BeforeBuild" Condition="'$(SkipFrontend)' != 'true'"
-          Inputs="@(FrontendInputs)" Outputs="$(MSBuildProjectDirectory)\wwwroot\index.html">
+  <Target Name="BuildFrontend" BeforeTargets="BeforeBuild" Condition="'$(SkipFrontend)' != 'true'" Inputs="@(FrontendInputs)" Outputs="$(MSBuildProjectDirectory)\wwwroot\index.html">
     <Exec Command="pnpm install --frozen-lockfile" WorkingDirectory="$(FrontendDir)" />
     <Exec Command="pnpm run build" WorkingDirectory="$(FrontendDir)" />
   </Target>

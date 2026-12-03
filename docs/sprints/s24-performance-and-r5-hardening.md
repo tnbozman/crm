@@ -1,6 +1,6 @@
-# Sprint 24 — Performance, resilience and R5 hardening (1 – 12 Nov 2027)
+# Sprint 24 — Performance, resilience and R5 hardening
 
-**Release**: R5 Reporting and forecasting. **Epics**: NFRs, E38, E40.
+**Release**: R5 Reporting and forecasting. **Epics**: NFRs, E38, E40, E48.
 
 ## Goal
 
@@ -59,6 +59,19 @@ Implement: Runbook updates.
 
 Done when: drills recorded.
 
+### S24-6 Service level objectives and dashboards (E48)
+
+*As the operator I know when users are having a bad time before they tell me.*
+
+Tests first:
+- SLOs committed as code (`infra/slo/`): availability and p95 latency for the top ten journeys, outbox lag, SCIM provisioning success rate
+- Burn-rate alert rules exist for each SLO (KQL tests as in S3-6)
+- `Dashboards_ReferenceOnlyCataloguedEventsAndMetrics` (a check that every query names an event or metric in `docs/observability/event-catalogue.md`)
+
+Implement: Azure Monitor workbooks or Grafana dashboards from OpenTelemetry metrics; the same dashboards against the local Aspire dashboard where possible.
+
+Done when: SLOs, alerts and dashboards reviewed by the developer.
+
 ### S24-4 Carry-over
 
 *As the team I finish what slipped.*
@@ -101,7 +114,7 @@ All stories ticked; demo performed; `make verify` green on `main`; permission te
 Read CLAUDE.md, docs/architecture.md and docs/sprints/s24-performance-and-r5-hardening.md.
 Check every entry criterion for sprint 24 and report which are not met.
 If any story lacks implementation detail that the current code now makes possible, propose edits to this file first and wait for my approval.
-Order: S24-4 first (carry-over), then S24-1, S24-2, S24-3, S24-5.
+Order: S24-4 first (carry-over), then S24-1, S24-2, S24-3, S24-6, S24-5.
 Then start the first story with strict TDD: restate it, list the first three tests, write the first failing test and run it.
 ```
 

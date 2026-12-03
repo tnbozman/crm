@@ -9,6 +9,13 @@ OPENAPI := openapi/Crm.Host.json
 # (a filter matched nothing in a project); real failures still exit non-zero.
 TEST := dotnet test --solution $(SLN) -p:SkipFrontend=true --ignore-exit-code 8
 
+# The dev database (devcontainer db service). The connection string is built from the devcontainer's CRM_DB_*
+# variables and passed in the environment, never on a command line. --reset is refused outside Development.
+DEV_DB ?= crm
+MIGRATOR = @DOTNET_ENVIRONMENT=Development \
+	ConnectionStrings__Crm="Host=$${CRM_DB_HOST:?set by the devcontainer};Database=$(DEV_DB);Username=$${CRM_DB_USER:-postgres};Password=$${CRM_DB_PASSWORD:?set by the devcontainer}" \
+	dotnet run --project src/Crm.Migrator -p:SkipFrontend=true --
+
 # Stub for work owned by a later story: $(call todo,<story>,<message>). No commas in the message.
 # Prints to stderr and exits 0 so verify and post-create keep working until the story lands.
 todo = @echo "TODO($(1)): $(2)" >&2
@@ -17,12 +24,13 @@ todo = @echo "TODO($(1)): $(2)" >&2
         test test-unit test-int test-arch test-web test-e2e \
         lint format format-check api-client api-client-check \
         db-up db-reset migrate migration-add module-new \
-        publish check-dev check-spa audit sbom check-sbom verify ai-smoke coverage clean
+        publish check-dev check-spa check-module-new audit sbom check-sbom verify ai-smoke coverage clean \
+        event-catalogue scim-sync keycloak-export dast check-github
 
 help:            ## list targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-18s %s\n", $$1, $$2}'
 
-doctor:          ## check environment is ready (tools, SQL Server, VS Code config)
+doctor:          ## check environment is ready (tools, PostgreSQL, VS Code config)
 	@bash scripts/checks/doctor.sh
 
 setup:           ## restore backend and frontend dependencies
@@ -58,7 +66,7 @@ dev-web:         ## Vite dev server only (http://localhost:5173; the debugger ru
 test-unit:       ## tests that need no database
 	$(TEST) --filter-not-trait "Category=Integration" --filter-not-trait "Category=Architecture"
 
-test-int:        ## tests needing SQL Server
+test-int:        ## tests needing PostgreSQL
 	$(TEST) --filter-trait "Category=Integration"
 
 test-arch:       ## architecture tests
@@ -68,7 +76,7 @@ test-web:        ## Vitest
 	cd $(WEB) && pnpm test --run
 
 test-e2e:        ## Playwright journeys against the built host
-	$(call todo,S1-7,make test-e2e runs the first Playwright journeys)
+	$(call todo,S1-9,make test-e2e runs the first Playwright journeys)
 
 test: test-unit test-int test-arch test-web   ## everything except e2e
 
@@ -78,6 +86,8 @@ lint: format-check   ## C# format check, ESLint, Prettier check, vue-tsc
 	@bash scripts/checks/vscode-config.sh
 	@bash scripts/checks/ci-config.sh
 	@bash scripts/checks/devcontainer-config.sh
+	@bash scripts/checks/keycloak-config.sh
+	@bash scripts/checks/module-outbox-drift.sh
 	cd $(WEB) && pnpm lint
 	cd $(WEB) && pnpm typecheck
 
@@ -103,16 +113,16 @@ db-up:           ## start the dev database service (run on the Docker host)
 	docker compose -f .devcontainer/docker-compose.yml up -d db
 
 db-reset:        ## drop, recreate and migrate the dev database
-	$(call todo,S1-2,make db-reset needs Crm.Migrator to know the module list)
+	$(MIGRATOR) --reset
 
 migrate:         ## apply pending migrations
-	$(call todo,S1-2,make migrate needs Crm.Migrator to know the module list)
+	$(MIGRATOR)
 
 migration-add:   ## make migration-add module=Directory name=AddOrganisation
-	$(call todo,S1-2,make migration-add needs the first module DbContext)
+	@bash scripts/migration-add.sh "$(module)" "$(name)"
 
 module-new:      ## scaffold a module: make module-new name=Directory
-	$(call todo,S1-2,make module-new runs scripts/new-module.sh)
+	@bash scripts/new-module.sh "$(name)"
 
 publish:         ## publish the host (includes wwwroot)
 	dotnet publish $(HOST) -c Release -o artifacts/publish
@@ -123,6 +133,9 @@ check-dev:       ## smoke test make dev (needs ports 5001 and 5173 free; not par
 check-spa:       ## frontend build checks: incremental build, clean publish contains the SPA
 	@bash scripts/checks/frontend-incremental.sh
 	@bash scripts/checks/publish-contains-spa.sh
+
+check-module-new: ## scaffold a module in a temporary copy: it builds, passes the architecture, format and its own tests, and migrates
+	@bash scripts/checks/new-module.sh
 
 audit:           ## fail on High/Critical vulnerabilities (NuGet incl. transitive, npm)
 	@bash scripts/checks/dependency-audit.sh
@@ -135,7 +148,7 @@ sbom:            ## CycloneDX SBOMs of what ships: artifacts/sbom/{backend,front
 check-sbom:      ## produce the SBOMs and check they are valid CycloneDX listing known components
 	@bash scripts/checks/sbom.sh
 
-verify: lint build test api-client-check audit check-spa   ## what CI runs
+verify: lint build test api-client-check audit check-spa check-module-new   ## what CI runs
 
 ai-smoke:        ## calls each configured AI provider once (skipped without keys)
 	$(call todo,S2-7,make ai-smoke calls each configured AI provider)
@@ -148,3 +161,18 @@ coverage:        ## coverage report (artifacts/coverage/report/index.html)
 
 clean:           ## remove build output
 	dotnet clean $(SLN) && rm -rf artifacts $(HOST)/wwwroot $(WEB)/dist
+
+event-catalogue: ## regenerate docs/observability/event-catalogue.md from [LoggerMessage] declarations
+	$(call todo,S2-4,make event-catalogue generates the log event catalogue)
+
+scim-sync:       ## push Keycloak users and groups to the CRM over SCIM
+	$(call todo,S2B-6,make scim-sync runs tools/Crm.ScimSync)
+
+keycloak-export: ## save Keycloak realm changes back to .devcontainer/keycloak/crm-realm.json
+	@bash scripts/keycloak-export.sh
+
+dast:            ## OWASP ZAP baseline against the local host
+	$(call todo,S2A-3,make dast runs the ZAP baseline scan)
+
+check-github:    ## compare live repository settings with .github/rulesets
+	$(call todo,S2A-1,make check-github runs scripts/checks/github-settings.sh)

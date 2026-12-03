@@ -1,4 +1,4 @@
-# Sprint 26 — Query skills (29 Nov – 10 Dec 2027)
+# Sprint 26 — Query skills
 
 **Release**: R6 AI assistant and assurance. **Epics**: E43.
 

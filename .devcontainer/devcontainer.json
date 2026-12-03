@@ -4,13 +4,23 @@
   "service": "app",
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "features": {
-    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22"
+    },
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/devcontainers/features/azure-cli:1": {}
   },
-  "forwardPorts": [5000, 5001, 5173, "db:1433", 8025],
+  "forwardPorts": [
+    5000,
+    5001,
+    5173,
+    "db:5432",
+    "keycloak:8080",
+    8025
+  ],
   "remoteEnv": {
-    "CRM_SQL_SERVER": "db",
+    "CRM_DB_HOST": "db",
+    "CRM_KEYCLOAK_URL": "http://keycloak:8080",
     "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}",
     "OPENAI_API_KEY": "${localEnv:OPENAI_API_KEY}"
   },
@@ -20,7 +30,7 @@
       "extensions": [
         "ms-dotnettools.csdevkit",
         "ms-dotnettools.csharp",
-        "ms-mssql.mssql",
+        "ms-ossdata.vscode-pgsql",
         "Vue.volar",
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
@@ -34,6 +44,12 @@
         "GitHub.vscode-github-actions",
         "Anthropic.claude-code"
       ]
+    }
+  },
+  "portsAttributes": {
+    "keycloak:8080": {
+      "label": "Keycloak (dev IdP)",
+      "onAutoForward": "silent"
     }
   }
 }

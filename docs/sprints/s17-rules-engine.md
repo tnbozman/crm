@@ -1,4 +1,4 @@
-# Sprint 17 — Rules engine (26 Jul – 6 Aug 2027)
+# Sprint 17 — Rules engine
 
 **Release**: R4 Automation and integration. **Epics**: E21.
 
