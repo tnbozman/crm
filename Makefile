@@ -24,7 +24,8 @@ todo = @echo "TODO($(1)): $(2)" >&2
         test test-unit test-int test-arch test-web test-e2e \
         lint format format-check api-client api-client-check \
         db-up db-reset migrate migration-add module-new \
-        publish check-dev check-spa check-module-new audit sbom check-sbom verify ai-smoke coverage clean
+        publish check-dev check-spa check-module-new audit sbom check-sbom verify ai-smoke coverage clean \
+        event-catalogue scim-sync keycloak-export dast check-github
 
 help:            ## list targets
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-18s %s\n", $$1, $$2}'
@@ -159,3 +160,18 @@ coverage:        ## coverage report (artifacts/coverage/report/index.html)
 
 clean:           ## remove build output
 	dotnet clean $(SLN) && rm -rf artifacts $(HOST)/wwwroot $(WEB)/dist
+
+event-catalogue: ## regenerate docs/observability/event-catalogue.md from [LoggerMessage] declarations
+	$(call todo,S2-4,make event-catalogue generates the log event catalogue)
+
+scim-sync:       ## push Keycloak users and groups to the CRM over SCIM
+	$(call todo,S2B-6,make scim-sync runs tools/Crm.ScimSync)
+
+keycloak-export: ## save Keycloak realm changes back to .devcontainer/keycloak/crm-realm.json
+	$(call todo,S1-6a,make keycloak-export exports the crm realm)
+
+dast:            ## OWASP ZAP baseline against the local host
+	$(call todo,S2A-3,make dast runs the ZAP baseline scan)
+
+check-github:    ## compare live repository settings with .github/rulesets
+	$(call todo,S2A-1,make check-github runs scripts/checks/github-settings.sh)
