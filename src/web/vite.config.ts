@@ -15,6 +15,16 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
+    // Development CSP (S1-8): as the host's policy, plus what Vite's dev server needs: its HMR websocket and the
+    // <style> tags it injects for CSS. Production pages come from the host with the strict policy (no inline anything).
+    headers: {
+      'Content-Security-Policy':
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; " +
+        "connect-src 'self' ws://127.0.0.1:5173 ws://localhost:5173; object-src 'none'; base-uri 'none'; " +
+        "frame-ancestors 'none'; form-action 'self'",
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    },
     // make dev / the Full stack debug compound: the host runs on its https launch profile.
     proxy: {
       '/api': {

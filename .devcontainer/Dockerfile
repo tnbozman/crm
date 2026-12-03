@@ -1,18 +1,8 @@
 FROM mcr.microsoft.com/devcontainers/dotnet:10.0
 
-# OS tools: make, jq, unzip, sqlcmd
+# OS tools: make, jq, unzip, psql (postgresql-client, for make doctor, post-create and the module check)
 RUN apt-get update && export DEBIAN_FRONTEND=noninteractive \
-    && apt-get install -y --no-install-recommends make jq unzip curl gnupg2 \
-    && rm -rf /var/lib/apt/lists/*
-
-# sqlcmd via mssql-tools18 (Debian Bookworm)
-RUN curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
-        | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg \
-    && curl -fsSL https://packages.microsoft.com/config/debian/12/prod.list \
-        > /etc/apt/sources.list.d/mssql-release.list \
-    && apt-get update \
-    && ACCEPT_EULA=Y apt-get install -y --no-install-recommends mssql-tools18 unixodbc-dev \
-    && ln -sf /opt/mssql-tools18/bin/sqlcmd /usr/local/bin/sqlcmd \
+    && apt-get install -y --no-install-recommends make jq unzip curl gnupg2 postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 
 # actionlint (pinned and checksum-verified) for make lint (S0-10)

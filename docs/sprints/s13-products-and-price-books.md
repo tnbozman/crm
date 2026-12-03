@@ -1,4 +1,4 @@
-# Sprint 13 — Product catalogue and price books (31 May – 11 Jun 2027)
+# Sprint 13 — Product catalogue and price books
 
 **Release**: R3 Products, research and probity. **Epics**: E15.
 
