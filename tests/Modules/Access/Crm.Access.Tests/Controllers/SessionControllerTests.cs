@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using Crm.Access.Dtos;
 using Crm.SharedKernel.Security;
 using Crm.Testing;
 using Crm.Testing.Builders;
@@ -81,5 +83,28 @@ public sealed class SessionControllerTests(AccessHostDatabase database) : IClass
         using var response = await client.PostAsync(new Uri("/api/v1/access/sign-out", UriKind.Relative), content: null, Cancellation);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task SignInOptions_Anonymous_ListsTheAllowedProviders_AndNoPersonas_WhenDevLoginIsOff()
+    {
+        using var client = factory.CreateClient();
+
+        var options = await client.GetFromJsonAsync<SignInOptionsResponse>(new Uri("/api/v1/access/sign-in-options", UriKind.Relative), Cancellation);
+
+        options.ShouldNotBeNull().Providers.ShouldBe([new SignInProviderResponse(AccessApiFactory.Provider, "Keycloak (development)")]);
+        options.DevPersonas.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task SignInOptions_WhenDevLoginIsOn_ListsThePersonas()
+    {
+        await using var devFactory = new AccessApiFactory(database.ConnectionString, devLogin: true);
+        using var client = devFactory.CreateClient();
+
+        var options = await client.GetFromJsonAsync<SignInOptionsResponse>(new Uri("/api/v1/access/sign-in-options", UriKind.Relative), Cancellation);
+
+        options.ShouldNotBeNull().DevPersonas.Select(p => p.Username).ShouldBe(["admin", "auditor", "delivery", "finance", "readonly", "sales"]);
+        options.DevPersonas.ShouldContain(new DevPersonaResponse("sales", "Sam Sales", Roles.Sales));
     }
 }
