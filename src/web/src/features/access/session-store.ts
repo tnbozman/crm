@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { apiFetch, apiSend, ApiError, type GetResponse } from '@/api/client'
+import { apiFetch, apiSend, ApiError, type GetResponse, type PostResponse } from '@/api/client'
 
 export type SessionUser = GetResponse<'/api/v1/access/me'>
+type SignOutResponse = PostResponse<'/api/v1/access/sign-out'>
 export type SessionStatus = 'unknown' | 'signed-in' | 'anonymous'
 
 /** The CRM session as the SPA sees it: who is signed in and with which roles (from /api/v1/access/me). */
@@ -60,9 +61,14 @@ export const useSessionStore = defineStore('session', () => {
     }
   }
 
-  async function signOut() {
-    await apiSend('POST', '/api/v1/access/sign-out')
+  /**
+   * Ends the CRM session. Returns the URL that ends the identity provider's session too, when the user signed in
+   * through one that supports RP-initiated logout; the caller navigates there.
+   */
+  async function signOut(): Promise<string | undefined> {
+    const response = (await apiSend('POST', '/api/v1/access/sign-out')) as SignOutResponse
     becomeAnonymous()
+    return response.identityProviderSignOutUrl ?? undefined
   }
 
   return {

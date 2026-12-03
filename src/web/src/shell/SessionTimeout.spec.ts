@@ -18,7 +18,9 @@ describe('session timeout', () => {
       http.get('/api/v1/access/sign-in-options', () =>
         HttpResponse.json({ providers: [{ name: 'idp', displayName: 'IdP' }], devPersonas: [] }),
       ),
-      http.post('/api/v1/access/sign-out', () => new HttpResponse(null, { status: 204 })),
+      http.post('/api/v1/access/sign-out', () =>
+        HttpResponse.json({ identityProviderSignOutUrl: 'https://idp.example/logout' }),
+      ),
     )
   })
 
