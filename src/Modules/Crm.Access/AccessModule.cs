@@ -1,7 +1,7 @@
 using System.Reflection;
-using Crm.Access.Handlers;
 using Crm.Access.Persistence;
 using Crm.Access.Persistence.Messaging;
+using Crm.Access.Security;
 using Crm.Access.Services;
 using Crm.Mediator;
 using Crm.SharedKernel.Modules;
@@ -27,7 +27,7 @@ public sealed class AccessModule : IModule
         services.AddScoped<IInbox, Inbox>();
         services.AddScoped<AccessOutboxRelay>();
         services.AddHostedService<AccessOutboxRelayService>();
-        services.AddScoped<IItemService, ItemService>();
-        services.AddRequestHandler<GetAccessItemSummaryHandler>();
+        services.AddAccessIdentity(configuration);
+        services.AddScoped<IExternalSignInService, ExternalSignInService>();
     }
 }

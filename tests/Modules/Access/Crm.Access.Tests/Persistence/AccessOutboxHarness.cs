@@ -31,7 +31,7 @@ internal sealed class AccessOutboxHarness(AccessDatabase database, TimeProvider 
             return;
         }
 
-        db.Items.Add(new Item(Guid.CreateVersion7(), InboxItemName(envelope.MessageId), clock.GetUtcNow()));
+        db.Users.Add(new User(Guid.CreateVersion7(), InboxItemName(envelope.MessageId), null, clock.GetUtcNow()));
         if (fail)
         {
             throw new InvalidOperationException("The conformance subscriber failed before saving.");
@@ -44,7 +44,7 @@ internal sealed class AccessOutboxHarness(AccessDatabase database, TimeProvider 
     {
         var name = InboxItemName(messageId);
         await using var db = database.CreateDbContext();
-        return await db.Items.CountAsync(i => i.Name == name, cancellationToken);
+        return await db.Users.CountAsync(u => u.DisplayName == name, cancellationToken);
     }
 
     private static string InboxItemName(Guid messageId) => $"Inbox {messageId}";
@@ -62,10 +62,10 @@ internal sealed class AccessOutboxHarness(AccessDatabase database, TimeProvider 
         await using var db = database.CreateDbContext();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        var item = new Item(Guid.CreateVersion7(), ConformanceItemName, clock.GetUtcNow());
-        db.Items.Add(item);
+        var user = new User(Guid.CreateVersion7(), ConformanceItemName, null, clock.GetUtcNow());
+        db.Users.Add(user);
         var messageId = new Outbox(db, new TestMessageContext(), CurrentUser.Anonymous, clock)
-            .Enqueue(new AccessItemCreated(item.Id, item.Name));
+            .Enqueue(new AccessUserCreated(user.Id, "outbox-conformance"));
         await db.SaveChangesAsync(cancellationToken);
 
         if (commit)
@@ -83,7 +83,7 @@ internal sealed class AccessOutboxHarness(AccessDatabase database, TimeProvider 
     public async Task<int> CountChangedEntitiesAsync(CancellationToken cancellationToken)
     {
         await using var db = database.CreateDbContext();
-        return await db.Items.CountAsync(i => i.Name == ConformanceItemName, cancellationToken);
+        return await db.Users.CountAsync(u => u.DisplayName == ConformanceItemName, cancellationToken);
     }
 
     public async Task<OutboxMessageState?> FindOutboxMessageAsync(Guid messageId, CancellationToken cancellationToken)

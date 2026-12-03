@@ -1,15 +1,17 @@
 using Crm.Access.Models;
 using Crm.Access.Persistence.Messaging;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Crm.Access.Persistence;
 
-/// <summary>The module's only DbContext, in its own schema (ADR-013). Its migrations history lives in that schema too.</summary>
-internal sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) : DbContext(options)
+/// <summary>
+/// The module's only DbContext, in its own schema (ADR-013). ASP.NET Core Identity's user store (users, external logins,
+/// claims, tokens; no role tables: roles come from the identity provider at each sign-in).
+/// </summary>
+internal sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) : IdentityUserContext<User, Guid>(options)
 {
     public const string Schema = "access";
-
-    public DbSet<Item> Items => Set<Item>();
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
@@ -17,6 +19,7 @@ internal sealed class AccessDbContext(DbContextOptions<AccessDbContext> options)
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AccessDbContext).Assembly);
     }

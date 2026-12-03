@@ -162,6 +162,8 @@ Implement: `User` model and `AccessDbContext : IdentityDbContext` in schema `acc
 
 Done when: tests green; ADR-004 updated (Identity features intentionally unused; IdP-agnostic external login; external key = issuer + subject).
 
+Split (~400-line guideline): **S1-6b-1** Access module, users keyed by issuer + subject, claims mappers, no passwords (`ExternalSignInService` and its tests, the migration, `AccessUserCreated`); **S1-6b-2** the OIDC handler per configured provider, startup validation, cookie session, `/api/v1/access/me`, password endpoints absent, the Keycloak integration test and Keycloak in CI.
+
 ### S1-7 Dev login (E2)
 
 Tests first:

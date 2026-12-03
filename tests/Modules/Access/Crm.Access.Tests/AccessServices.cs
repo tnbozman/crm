@@ -1,0 +1,72 @@
+using Crm.Access.Services;
+using Crm.Mediator;
+using Crm.SharedKernel.Security;
+using Crm.Testing.Outbox;
+using Crm.SharedKernel.Modules;
+using Crm.Testing.Logging;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace Crm.Access.Tests;
+
+/// <summary>
+/// The Access module's real container (AccessModule.AddServices, ValidateOnBuild and ValidateScopes) over a test database,
+/// with keycloak-oidc configured as an identity provider, and every log entry captured.
+/// </summary>
+internal sealed class AccessServices : IAsyncDisposable
+{
+    private readonly ServiceProvider provider;
+    private readonly AsyncServiceScope scope;
+    private readonly CapturingLoggerProvider logs = new();
+
+    private AccessServices(string connectionString, (string Name, string Issuer)[] extraProviders)
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            [$"ConnectionStrings:{ModuleDatabase.ConnectionStringName}"] = connectionString,
+        };
+        (string Name, string Issuer, string Mapper)[] providers =
+            [("keycloak-oidc", "http://localhost:8080/realms/crm", "Keycloak"), .. extraProviders.Select(p => (p.Name, p.Issuer, "Keycloak"))];
+        for (var i = 0; i < providers.Length; i++)
+        {
+            settings[$"Auth:IdentityProviders:{i}:Name"] = providers[i].Name;
+            settings[$"Auth:IdentityProviders:{i}:Protocol"] = "Oidc";
+            settings[$"Auth:IdentityProviders:{i}:Authority"] = providers[i].Issuer;
+            settings[$"Auth:IdentityProviders:{i}:ClientId"] = "crm-web";
+            settings[$"Auth:IdentityProviders:{i}:ClientSecret"] = "test-only-secret";
+            settings[$"Auth:IdentityProviders:{i}:ClaimsMapper"] = providers[i].Mapper;
+        }
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        var services = new ServiceCollection();
+        services.AddLogging(b => b.AddProvider(logs).SetMinimumLevel(LogLevel.Trace));
+        // What the host provides to every module: the message context and the current user (anonymous at sign-in).
+        services.AddSingleton<IMessageContext>(new TestMessageContext());
+        services.AddSingleton<ICurrentUser>(CurrentUser.Anonymous);
+        new AccessModule().AddServices(services, configuration);
+        provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        scope = provider.CreateAsyncScope();
+    }
+
+    public IReadOnlyCollection<CapturedLog> Logs => logs.Entries;
+
+    public static AccessServices Create(AccessDatabase database, params (string Name, string Issuer)[] extraProviders) =>
+        new(database.ConnectionString, extraProviders);
+
+    /// <summary>One sign-in in its own scope, as each sign-in is its own request.</summary>
+    public async Task<ExternalSignInResult> SignInAsync(ExternalIdentity identity, CancellationToken cancellationToken)
+    {
+        await using var request = provider.CreateAsyncScope();
+        return await request.ServiceProvider.GetRequiredService<IExternalSignInService>().SignInAsync(identity, cancellationToken);
+    }
+
+    public T Get<T>()
+        where T : notnull => scope.ServiceProvider.GetRequiredService<T>();
+
+    public async ValueTask DisposeAsync()
+    {
+        await scope.DisposeAsync();
+        await provider.DisposeAsync();
+    }
+}

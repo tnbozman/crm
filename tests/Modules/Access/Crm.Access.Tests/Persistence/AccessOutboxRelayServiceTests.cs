@@ -1,8 +1,8 @@
-using System.Net.Http.Json;
-using Crm.Access.Dtos;
+using Crm.Access.Persistence.Messaging;
+using Crm.Mediator.Contracts.Access;
 using Crm.SharedKernel.Security;
 using Crm.Testing;
-using Crm.Testing.Builders;
+using Crm.Testing.Outbox;
 using Microsoft.EntityFrameworkCore;
 using Shouldly;
 using Xunit;
@@ -15,11 +15,16 @@ public sealed class AccessOutboxRelayServiceTests(AccessHostDatabase database) :
     private readonly AccessApiFactory factory = new(database.ConnectionString);
 
     [Fact]
-    public async Task Host_RunsTheRelay_SoACreatedItemsEventIsPublished()
+    public async Task Host_RunsTheRelay_SoAnOutboxMessageIsPublished()
     {
-        using var client = factory.CreateClientFor(new TestUserBuilder().WithRoles(Roles.Admin).Build());
-        using var response = await client.PostAsJsonAsync("/api/v1/access/items", new CreateItemRequest("Relayed"), TestContext.Current.CancellationToken);
-        var item = (await response.Content.ReadFromJsonAsync<ItemResponse>(TestContext.Current.CancellationToken)).ShouldNotBeNull();
+        _ = factory.Server; // starts the host and its hosted relay
+        Guid messageId;
+        await using (var db = database.CreateDbContext())
+        {
+            messageId = new Outbox(db, new TestMessageContext(), CurrentUser.Anonymous, TimeProvider.System)
+                .Enqueue(new AccessUserCreated(Guid.CreateVersion7(), "relay-test"));
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
 
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
         DateTimeOffset? processedAt = null;
@@ -28,7 +33,7 @@ public sealed class AccessOutboxRelayServiceTests(AccessHostDatabase database) :
             await Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
             await using var db = database.CreateDbContext();
             processedAt = await db.OutboxMessages
-                .Where(m => m.Payload.Contains(item.Id.ToString()))
+                .Where(m => m.MessageId == messageId)
                 .Select(m => m.ProcessedAt)
                 .SingleOrDefaultAsync(TestContext.Current.CancellationToken);
         }
