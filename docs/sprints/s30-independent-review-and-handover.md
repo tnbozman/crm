@@ -1,6 +1,6 @@
-# Sprint 30 — Independent review and handover (24 Jan – 4 Feb 2028)
+# Sprint 30 — Independent review and handover
 
-**Release**: R6 AI assistant and assurance. **Epics**: E40, E41.
+**Release**: R6 AI assistant and assurance. **Epics**: E40, E41, E49.
 
 ## Goal
 
@@ -45,6 +45,19 @@ Tests first:
 Implement: Update `docs/compliance-matrix.md` and the system security plan.
 
 Done when: matrix and plan current.
+
+### S30-5 Open-source maturity review (E49)
+
+*As a maintainer I can show outsiders the project is run safely.*
+
+Tests first:
+- OpenSSF Best Practices (passing level) self-assessment completed with evidence links
+- Scorecard at or above the floor; any regression explained in an ADR
+- Every ADR, runbook and the event catalogue reachable from the README
+
+Implement: badge, updated `SECURITY.md` support policy, public roadmap issue for post-handover work.
+
+Done when: badge earned or gaps recorded in the POA&M.
 
 ### S30-3 Tabletop exercise
 
@@ -92,7 +105,7 @@ All stories ticked; demo performed; `make verify` green on `main`; permission te
 Read CLAUDE.md, docs/architecture.md and docs/sprints/s30-independent-review-and-handover.md.
 Check every entry criterion for sprint 30 and report which are not met.
 If any story lacks implementation detail that the current code now makes possible, propose edits to this file first and wait for my approval.
-Order: S30-1, S30-2, S30-3, S30-4.
+Order: S30-1, S30-2, S30-5, S30-3, S30-4.
 Then start the first story with strict TDD: restate it, list the first three tests, write the first failing test and run it.
 ```
 

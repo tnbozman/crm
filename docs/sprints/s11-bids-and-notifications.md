@@ -1,4 +1,4 @@
-# Sprint 11 — Bid management and notifications (3 – 14 May 2027)
+# Sprint 11 — Bid management and notifications
 
 **Release**: R2 Deals and bids. **Epics**: E12, E14.
 
@@ -77,7 +77,7 @@ Tests first:
 - `Scheduler_OnlyOneInstanceRuns` (applock)
 - `Escalation_AfterOverdueDays_NotifiesManager`
 
-Implement: Platform scheduler hosted service using the lease from S1-3.
+Implement: Platform scheduler hosted service using the lease from S1-5.
 
 Done when: tests green.
 

@@ -1,10 +1,10 @@
-# Sprint 8 — Hardening and go-live (22 Mar – 2 Apr 2027)
+# Sprint 8 — Hardening and go-live
 
-**Release**: R1 Core CRM. **Epics**: E38, E39, E40.
+**Release**: R1 Core CRM. **Epics**: E38, E39, E40, E47, E49.
 
 ## Goal
 
-The CRM is safe, recoverable, performant and supported enough for the business to move onto it. Core CRM live by 31 March 2027, with two days of buffer.
+The CRM is safe, recoverable, performant and supported enough for the business to move onto it. Go-live is milestone G3, signed off by the business owner and the security officer.
 
 ## Demo
 
@@ -90,13 +90,13 @@ Done when: two rehearsals recorded, owner sign-off.
 
 ### S8-6 Operations runbook
 
-*As an operator I follow written procedures.*
+*As an operator I follow written procedures and can see what the system is doing.*
 
 Tests first:
 - Runbook review checklist executed by someone who did not write it
 - Onboarding and offboarding procedure executed once in test
 
-Implement: `docs/runbook.md`: user lifecycle, role assignment, incident response, restore, key rotation, patch window, break-glass use, support contacts.
+Implement: `docs/runbook.md`: user lifecycle (joiners and leavers through the IdP and SCIM, never by hand), role assignment through IdP groups, dashboards and the event catalogue as the first stop for diagnosis, incident response, restore, key rotation, patch window, break-glass use, support contacts.
 
 Done when: runbook reviewed and stored.
 
@@ -105,8 +105,10 @@ Done when: runbook reviewed and stored.
 *As the security officer I confirm the baseline still holds.*
 
 Tests first:
-- Dependency and secret scans clean of criticals
-- SBOM generated for the release
+- Dependency and secret scans clean of criticals; ZAP full scan clean of highs
+- SBOM generated and attested for the release; `verify-release.sh` passes on the production artifact
+- Scorecard at or above the floor
+- Regression suite (all categories except `Performance`) green on the release tag
 - Compliance matrix rows updated with evidence links
 - System security plan and POA&M updated
 
@@ -136,7 +138,9 @@ Restore drill, pen-test report summary, load-test numbers, migration reconciliat
 - [ ] Pen-test high findings closed
 - [ ] Restore drill recorded
 - [ ] Migration reconciled twice
-- [ ] All users on phishing-resistant MFA
+- [ ] All users on phishing-resistant MFA (enforced by the IdP)
+- [ ] SCIM deprovisioning proven in production: a test leaver is removed in Entra and loses access within the agreed time
+- [ ] Release signed and attested; production runs the verified artifact
 - [ ] Business owner sign-off
 - [ ] Evidence exported to docs/evidence/r1/
 
