@@ -24,6 +24,6 @@ internal sealed class AccountService(AccessDbContext db, ICurrentUser currentUse
     public async Task<MeResponse> GetCurrentAsync(CancellationToken cancellationToken)
     {
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == currentUser.UserId, cancellationToken).ConfigureAwait(false);
-        return user?.ToMeResponse(currentUser.Roles) ?? throw new NotFoundException("The signed-in user is not in the CRM.");
+        return user?.ToMeResponse(currentUser.Roles, options.Value.Session.IdleTimeout) ?? throw new NotFoundException("The signed-in user is not in the CRM.");
     }
 }

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Crm.Access.Security;
@@ -37,11 +38,21 @@ internal static class AccessAuthentication
             cookie.Cookie.HttpOnly = true;
             cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             cookie.Cookie.SameSite = SameSiteMode.Strict; // set on the IdP callback; the SPA's own calls are same-site (S1-8)
-            cookie.ExpireTimeSpan = TimeSpan.FromHours(8);
-            cookie.SlidingExpiration = true;
+            // Idle timeout (S1-9b): ExpireTimeSpan comes from Auth:Session below, and every authenticated request renews
+            // the cookie, so the session ends exactly IdleTimeout after the last request. The framework's own sliding
+            // renewal waits until half the window has passed, which would end sessions up to half the window early.
+            cookie.SlidingExpiration = false;
+            cookie.Events.OnValidatePrincipal = context =>
+            {
+                context.ShouldRenew = true;
+                return Task.CompletedTask;
+            };
             cookie.Events.OnRedirectToLogin = context => Status(context, StatusCodes.Status401Unauthorized);
             cookie.Events.OnRedirectToAccessDenied = context => Status(context, StatusCodes.Status403Forbidden);
         });
+
+        services.AddOptions<CookieAuthenticationOptions>(CookieScheme)
+            .Configure<IOptions<AuthOptions>>((cookie, auth) => cookie.ExpireTimeSpan = auth.Value.Session.IdleTimeout);
 
         var devLogin = configuration.GetValue<bool>($"{AuthOptions.SectionName}:DevLogin:Enabled");
         services.Configure<MvcOptions>(mvc => mvc.Conventions.Add(new DevLoginConvention(devLogin)));

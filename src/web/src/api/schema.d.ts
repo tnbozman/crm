@@ -258,6 +258,8 @@ export interface components {
             displayName: string;
             email: null | string;
             roles: string[];
+            /** Format: int32 */
+            idleTimeoutSeconds: number | string;
         };
         ProblemDetails: {
             type?: null | string;
