@@ -25,6 +25,7 @@ src/
       Mapping/               explicit mappers between Models and DTOs
       Validation/            request validators
       Handlers/              mediator handlers: queries and commands in Crm.Mediator.Contracts.<Module>, and integration events it subscribes to
+      Security/              authentication composition the module owns: options, claims mappers, policies (Access first)
       Telemetry/             the module's ActivitySource, Meter and [LoggerMessage] log events (ADR-018)
       Skills/                AI skills and tools (R6)
   web/                       Vue 3 app (Vite)
