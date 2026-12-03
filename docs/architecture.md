@@ -198,13 +198,13 @@ The SQL fixture (`Crm.Testing.SqlFixture`) reads `CRM_SQL_SERVER`, `CRM_SQL_USER
 | ADR-010 | Package versions | Central package management; versions from the feed, logged with date (**accepted**, S0-2) |
 | ADR-011 | API access defaults | Deny by default; open only via named `HostPolicies`; anonymous unknown routes get 401 (**accepted**, S0-4) |
 | ADR-012 | Module type visibility | Only the `IModule` class is public in a module implementation; internal controllers discovered in module assemblies (**accepted**, S1-1) |
+| ADR-013 | Project structure | Host, SharedKernel, Mediator (with every cross-module message), one library per module referencing only SharedKernel and Mediator (**accepted**, S1-3) |
+| ADR-014 | Module scaffolding and migrations | `make module-new` templates; the Migrator migrates the DbContexts each module registers; internal migrations, history per schema; reset in Development only (**accepted**, S1-4) |
+| ADR-015 | Module outbox, inbox and relay | `Persistence/Messaging` per module from the template; `sp_getapplock` relay with backoff and dead-letter; inbox per subscriber; EF-free conformance suite in `Crm.Testing`; drift check in `make lint` (**accepted**, S1-5) |
 | ADR-016 | Data access | EF Core only inside modules; SQL Server provider; provider-specific SQL behind adapters; no ODBC in the app; read-only reporting views for ODBC/JDBC clients (S2-9, S23-5) |
 | ADR-017 | SAML 2.0 library | Chosen by the S2B-1 spike (candidates: Sustainsys.Saml2, ITfoxtec.Identity.Saml2) |
 | ADR-018 | Observability | OpenTelemetry for traces, metrics and logs; `[LoggerMessage]` event catalogue with ID ranges per module; OTLP to the Aspire dashboard in dev, Azure Monitor in production (S2-4) |
 | ADR-019 | Repository governance and release provenance | Rulesets as code, signed commits on `main`, GitHub artifact attestations (build provenance and SBOM) verified before deploy (S2A) |
-| ADR-013 | Project structure | Host, SharedKernel, Mediator (with every cross-module message), one library per module referencing only SharedKernel and Mediator (**accepted**, S1-3) |
-| ADR-014 | Module scaffolding and migrations | `make module-new` templates; the Migrator migrates the DbContexts each module registers; internal migrations, history per schema; reset in Development only (**accepted**, S1-4) |
-| ADR-015 | Module outbox, inbox and relay | `Persistence/Messaging` per module from the template; `sp_getapplock` relay with backoff and dead-letter; inbox per subscriber; EF-free conformance suite in `Crm.Testing`; drift check in `make lint` (**accepted**, S1-5) |
 
 ## 11. Observability (ADR-018)
 
