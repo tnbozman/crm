@@ -1,3 +1,4 @@
+using Crm.Access.Dtos;
 using Crm.Access.Security;
 using Crm.Access.Services;
 using Crm.SharedKernel.Errors;
@@ -14,6 +15,12 @@ namespace Crm.Access.Controllers;
 [Route("api/v1/access")]
 internal sealed class SessionController(IAccountService accounts) : ControllerBase
 {
+    /// <summary>How a visitor may sign in, for the sign-in page. Names only: no client IDs, authorities or secrets.</summary>
+    [HttpGet("sign-in-options")]
+    [Authorize(Policy = AccessAuthentication.SignInPolicy)]
+    [ProducesResponseType<SignInOptionsResponse>(StatusCodes.Status200OK)]
+    public ActionResult<SignInOptionsResponse> SignInOptions(CancellationToken cancellationToken) => accounts.GetSignInOptions();
+
     /// <summary>Redirects the browser to the identity provider (code flow with PKCE); it returns to <paramref name="returnUrl"/>.</summary>
     [HttpGet("sign-in/{provider}")]
     [Authorize(Policy = AccessAuthentication.SignInPolicy)]

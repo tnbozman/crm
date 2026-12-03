@@ -13,6 +13,14 @@ internal sealed class AccountService(AccessDbContext db, ICurrentUser currentUse
 {
     public bool IsAllowedProvider(string provider) => options.Value.Find(provider) is not null;
 
+    public SignInOptionsResponse GetSignInOptions()
+    {
+        var auth = options.Value;
+        return new SignInOptionsResponse(
+            [.. auth.IdentityProviders.Select(p => new SignInProviderResponse(p.Name, p.DisplayName ?? p.Name))],
+            auth.DevLogin.Enabled ? [.. DevPersonas.All.Select(p => new DevPersonaResponse(p.Username, p.DisplayName, p.Role))] : []);
+    }
+
     public async Task<MeResponse> GetCurrentAsync(CancellationToken cancellationToken)
     {
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == currentUser.UserId, cancellationToken).ConfigureAwait(false);

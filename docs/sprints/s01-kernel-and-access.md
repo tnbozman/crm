@@ -200,6 +200,10 @@ Tests first (Vitest):
 
 Implement: session Pinia store, guards, app shell with user menu, sign-out, session-expiry handling (idle 15 minutes with warning; confirm limit with business owner).
 
+Split (~400-line guideline): **S1-9a** sign-in page (`GET /api/v1/access/sign-in-options`: allow-listed providers, and personas when dev login is on), the antiforgery header on mutations, the session store, route guards by session and role, role-aware navigation, the user menu and sign-out; **S1-9b** session expiry (server idle timeout renewed on each request, SPA warning before it, any 401 returns to sign-in); **S1-9c** RP-initiated logout at the IdP and the Playwright journeys through Keycloak.
+
+- ✅ S1-9a. Evidence: [docs/evidence/s01/S1-9a-frontend-session.md](../evidence/s01/S1-9a-frontend-session.md).
+
 ### S1-10 Role administration API (E2)
 
 Tests first: admin can list users and disable a user; non-admin cannot; every change emits an integration event `UserDisabled` (consumed by Audit in S2); optimistic concurrency conflict returns 409; a disabled user's existing cookie session is rejected on the next request (security stamp check). Roles that come from the IdP are shown read-only; SCIM (S2B) becomes the normal way users are created and disabled.

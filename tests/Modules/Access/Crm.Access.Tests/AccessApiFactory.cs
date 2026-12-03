@@ -27,6 +27,7 @@ public sealed class AccessApiFactory(string connectionString, bool devLogin = fa
             .UseSetting("Auth:IdentityProviders:0:ClientId", "crm-web")
             .UseSetting("Auth:IdentityProviders:0:ClientSecret", "test-only-secret")
             .UseSetting("Auth:IdentityProviders:0:ClaimsMapper", "Keycloak")
+            .UseSetting("Auth:IdentityProviders:0:DisplayName", "Keycloak (development)")
             .UseSetting("Auth:DevLogin:Enabled", devLogin ? "true" : "false")
             .ConfigureTestServices(services => services.Configure<OpenIdConnectOptions>(Provider, oidc =>
                 oidc.Configuration = new OpenIdConnectConfiguration { Issuer = Authority, AuthorizationEndpoint = AuthorizationEndpoint }));

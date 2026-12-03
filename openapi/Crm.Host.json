@@ -103,6 +103,35 @@
         }
       }
     },
+    "/api/v1/access/sign-in-options": {
+      "get": {
+        "tags": [
+          "Session"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInOptionsResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInOptionsResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInOptionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/access/sign-in/{provider}": {
       "get": {
         "tags": [
@@ -207,6 +236,25 @@
   },
   "components": {
     "schemas": {
+      "DevPersonaResponse": {
+        "required": [
+          "username",
+          "displayName",
+          "role"
+        ],
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      },
       "HealthResponse": {
         "required": [
           "status"
@@ -283,6 +331,42 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "SignInOptionsResponse": {
+        "required": [
+          "providers",
+          "devPersonas"
+        ],
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignInProviderResponse"
+            }
+          },
+          "devPersonas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DevPersonaResponse"
+            }
+          }
+        }
+      },
+      "SignInProviderResponse": {
+        "required": [
+          "name",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
           }
         }
       }

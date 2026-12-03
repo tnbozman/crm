@@ -23,6 +23,9 @@ internal sealed class IdentityProviderOptions
     /// <summary>The authentication scheme name, also recorded on each external login (for example keycloak-oidc).</summary>
     public string Name { get; init; } = string.Empty;
 
+    /// <summary>The label on the sign-in page (for example "Microsoft"). Defaults to <see cref="Name"/>.</summary>
+    public string? DisplayName { get; init; }
+
     /// <summary>Oidc now; Saml2 in S2B.</summary>
     public string Protocol { get; init; } = string.Empty;
 
