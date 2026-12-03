@@ -166,7 +166,7 @@ Evidence: [docs/evidence/s01/S1-6b-access-oidc.md](../evidence/s01/S1-6b-access-
 
 Split (~400-line guideline): **S1-6b-1** Access module, users keyed by issuer + subject, claims mappers, no passwords (`ExternalSignInService` and its tests, the migration, `AccessUserCreated`); **S1-6b-2** the OIDC handler per configured provider, startup validation, cookie session, `/api/v1/access/me`, password endpoints absent, the Keycloak integration test and Keycloak in CI.
 
-### S1-7 Dev login (E2)
+### ✅ S1-7 Dev login (E2)
 
 Tests first:
 - `DevLogin_InDevelopmentWithFlag_SignsInSelectedPersona`.
@@ -174,6 +174,8 @@ Tests first:
 - `DevLogin_Endpoint_NotMapped_WhenDisabled`.
 
 Implement: personas (Admin, Sales, Delivery, Finance, Auditor, ReadOnly) seeded in dev, with the same names and roles as the Keycloak realm. API tests keep `FakeAuthHandler`; dev login is the fast offline loop; Playwright journeys sign in through Keycloak (S1-9) so the real OIDC flow is under regression test.
+
+Evidence: [docs/evidence/s01/S1-7-dev-login.md](../evidence/s01/S1-7-dev-login.md); ADR-004 "Dev login". Personas are created on their first dev sign-in rather than by a seed step, through the same user store as OIDC sign-ins.
 
 ### S1-8 Security headers and session hardening (E36)
 
