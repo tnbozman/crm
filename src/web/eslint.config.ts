@@ -9,7 +9,13 @@ export default defineConfigWithVueTs(
     files: ['**/*.{ts,mts,vue}'],
   },
 
-  globalIgnores(['**/dist/**', '**/coverage/**', 'src/api/schema.d.ts']),
+  globalIgnores([
+    '**/dist/**',
+    '**/coverage/**',
+    '**/test-results/**',
+    '**/playwright-report/**',
+    'src/api/schema.d.ts',
+  ]),
 
   pluginVue.configs['flat/recommended'],
   vueTsConfigs.recommended,

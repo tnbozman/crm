@@ -189,7 +189,7 @@ Implement: middleware and Vite-compatible CSP for dev.
 
 Evidence: [docs/evidence/s01/S1-8-security-headers.md](../evidence/s01/S1-8-security-headers.md). S1-9's API client must send `X-XSRF-TOKEN` from the `__Host-XSRF-TOKEN` cookie on POST, PUT, PATCH and DELETE.
 
-### S1-9 Frontend session, route guards and shell (E2, E46)
+### ✅ S1-9 Frontend session, route guards and shell (E2, E46)
 
 Tests first (Vitest):
 - `SessionStore_LoadsMe_AndExposesRoles`.
@@ -204,6 +204,7 @@ Split (~400-line guideline): **S1-9a** sign-in page (`GET /api/v1/access/sign-in
 
 - ✅ S1-9a. Evidence: [docs/evidence/s01/S1-9a-frontend-session.md](../evidence/s01/S1-9a-frontend-session.md).
 - ✅ S1-9b. Evidence: [docs/evidence/s01/S1-9b-session-expiry.md](../evidence/s01/S1-9b-session-expiry.md). The 15-minute default still needs the business owner to confirm it.
+- ✅ S1-9c. Evidence: [docs/evidence/s01/S1-9c-idp-sign-out-and-journeys.md](../evidence/s01/S1-9c-idp-sign-out-and-journeys.md).
 
 ### S1-10 Role administration API (E2)
 

@@ -12,6 +12,13 @@ export type GetResponse<P extends GetPath> = paths[P] extends {
   ? Body
   : never
 
+/** The JSON body of a 200 response for a POST path, taken from the generated types. */
+export type PostResponse<P extends keyof paths> = paths[P] extends {
+  post: { responses: { 200: { content: { 'application/json': infer Body } } } }
+}
+  ? Body
+  : never
+
 /** Thrown when the API answers with a non-success status. */
 export class ApiError extends Error {
   constructor(readonly status: number) {

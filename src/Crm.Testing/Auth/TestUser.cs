@@ -7,4 +7,8 @@ public sealed record TestUser(
     string Email,
     IReadOnlyList<string> Roles,
     IReadOnlyList<Guid> TeamIds,
-    IReadOnlyList<Guid> BusinessUnitIds);
+    IReadOnlyList<Guid> BusinessUnitIds)
+{
+    /// <summary>Other session claims, such as the identity provider the session came from.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> OtherClaims { get; init; } = [];
+}

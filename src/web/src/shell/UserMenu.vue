@@ -2,12 +2,17 @@
 import { useRouter } from 'vue-router'
 import { useSessionStore } from '@/features/access/session-store'
 import AppButton from '@/ui/AppButton.vue'
+import { leaveApp } from './leave-app'
 
 const router = useRouter()
 const session = useSessionStore()
 
 async function signOut() {
-  await session.signOut()
+  const identityProviderSignOutUrl = await session.signOut()
+  if (identityProviderSignOutUrl !== undefined) {
+    leaveApp(identityProviderSignOutUrl) // the provider returns the browser to the sign-in page
+    return
+  }
   await router.push({ name: 'sign-in' })
 }
 </script>

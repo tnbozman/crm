@@ -43,14 +43,21 @@ internal sealed class SessionController(IAccountService accounts) : ControllerBa
         return Challenge(new AuthenticationProperties { RedirectUri = returnUrl }, provider);
     }
 
-    /// <summary>Ends the CRM session. The identity provider's own session is left to it.</summary>
+    /// <summary>
+    /// Ends the CRM session, and returns the URL that ends the identity provider's session when the user signed in
+    /// through one that supports it (RP-initiated logout). The SPA navigates there.
+    /// </summary>
     [HttpPost("sign-out")]
     [Authorize(Policy = Policies.SignedIn)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<SignOutResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> SignOut(CancellationToken cancellationToken)
+    public async Task<ActionResult<SignOutResponse>> SignOut(CancellationToken cancellationToken)
     {
+        var provider = User.FindFirst(AccessAuthentication.IdentityProviderClaim)?.Value;
         await HttpContext.SignOutAsync(AccessAuthentication.CookieScheme).ConfigureAwait(false);
-        return NoContent();
+        var url = provider is not null && accounts.IsAllowedProvider(provider)
+            ? await IdentityProviderSignOut.GetUrlAsync(HttpContext, provider).ConfigureAwait(false)
+            : null;
+        return new SignOutResponse(url);
     }
 }

@@ -58,7 +58,7 @@ describe('session store', () => {
       http.get('/api/v1/access/me', () => HttpResponse.json(sam)),
       http.post('/api/v1/access/sign-out', () => {
         signedOut = true
-        return new HttpResponse(null, { status: 204 })
+        return HttpResponse.json({ identityProviderSignOutUrl: null })
       }),
     )
     const session = useSessionStore()
@@ -69,5 +69,19 @@ describe('session store', () => {
     expect(signedOut).toBe(true)
     expect(session.status).toBe('anonymous')
     expect(session.hasRole('Sales')).toBe(false)
+  })
+
+  it('returns the identity provider sign-out URL when the API gives one', async () => {
+    server.use(
+      http.get('/api/v1/access/me', () => HttpResponse.json(sam)),
+      http.post('/api/v1/access/sign-out', () =>
+        HttpResponse.json({ identityProviderSignOutUrl: 'https://idp.example/logout?state=x' }),
+      ),
+    )
+    const session = useSessionStore()
+    await session.load()
+
+    expect(await session.signOut()).toBe('https://idp.example/logout?state=x')
+    expect(session.status).toBe('anonymous')
   })
 })

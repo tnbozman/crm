@@ -58,6 +58,27 @@ internal sealed class OidcSignInEvents(
         }
     }
 
+    /// <summary>
+    /// RP-initiated logout (S1-9c). The SPA signs out with a fetch, which cannot follow a redirect to the provider, so the
+    /// end-session URL is handed to <see cref="IdentityProviderSignOut"/> instead of being sent as a redirect. No ID token
+    /// is kept (SaveTokens is off), so the request names the client instead of carrying an id_token_hint.
+    /// </summary>
+    public override Task RedirectToIdentityProviderForSignOut(RedirectContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (!string.IsNullOrEmpty(context.ProtocolMessage.IssuerAddress))
+        {
+            context.ProtocolMessage.ClientId = context.Options.ClientId;
+            // The handler adds the state only after this event, when it sends the redirect itself.
+            context.ProtocolMessage.State = context.Options.StateDataFormat.Protect(context.Properties);
+            IdentityProviderSignOut.SetUrl(context.HttpContext, context.ProtocolMessage.CreateLogoutRequestUrl());
+        }
+
+        context.HandleResponse();
+        return Task.CompletedTask;
+    }
+
     public override Task RemoteFailure(RemoteFailureContext context)
     {
         ArgumentNullException.ThrowIfNull(context);

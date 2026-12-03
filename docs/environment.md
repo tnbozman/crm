@@ -237,7 +237,7 @@ test-arch:       ## architecture tests
 test-web:        ## Vitest
 	pnpm --dir $(WEB) test --run
 
-test-e2e:        ## Playwright journeys against the built host
+test-e2e:        ## Playwright journeys against the built host and Keycloak (scripts/e2e.sh, S1-9c)
 	pnpm --dir $(WEB) test:e2e
 
 test: test-unit test-int test-arch test-web   ## everything except e2e
