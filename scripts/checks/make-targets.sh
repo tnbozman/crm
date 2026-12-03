@@ -19,8 +19,9 @@ for t in $CLAUDE_TARGETS; do
 done
 
 # B. Every target in the Makefile spec (docs/environment.md §3, the .PHONY list) appears in make help.
+# The awk reads to the end rather than exiting early: an early exit makes the writer fail with SIGPIPE under pipefail.
 SPEC_TARGETS=$(awk '/^## 3\. Makefile/,/^## 4\./' docs/environment.md \
-    | awk '/^\.PHONY:/{on=1} on{print} on && !/\\$/{exit}' \
+    | awk 'done{next} /^\.PHONY:/{on=1} on{print} on && !/\\$/{done=1}' \
     | sed -e 's/^\.PHONY://' -e 's/\\//g' | tr -s ' \t' '\n' | grep -v '^$' | sort -u)
 [[ -n "$SPEC_TARGETS" ]] || fail "could not read the .PHONY list from docs/environment.md §3"
 for t in $SPEC_TARGETS; do
