@@ -1,0 +1,3 @@
+# OpenSSF Scorecard floor (S2A-4). Only ever raised; lowering it needs an ADR. Checked by
+# scripts/checks/scorecard-threshold.sh in scorecard.yml. 0 until the first scan on main is measured.
+0

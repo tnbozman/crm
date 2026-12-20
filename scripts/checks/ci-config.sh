@@ -91,6 +91,18 @@ else
     fail "$SETTINGS is missing"
 fi
 
+# K. OpenSSF Scorecard (S2A-4): weekly and on main, SARIF to code scanning, results published, floor enforced.
+SCORECARD=.github/workflows/scorecard.yml
+if [[ -f "$SCORECARD" ]]; then
+    grep -qE '^\s+-\s+cron:' "$SCORECARD" || fail "$SCORECARD is not scheduled"
+    grep -qE '^\s+publish_results: true\s*$' "$SCORECARD" || fail "$SCORECARD does not publish results"
+    grep -qE 'uses: github/codeql-action/upload-sarif@' "$SCORECARD" || fail "$SCORECARD does not upload SARIF to code scanning"
+    grep -qE 'scripts/checks/scorecard-threshold\.sh' "$SCORECARD" || fail "$SCORECARD does not enforce the floor"
+else
+    fail "$SCORECARD is missing"
+fi
+grep -qE 'api\.scorecard\.dev/projects/github\.com/tnbozman/crm/badge' README.md || fail "README.md has no Scorecard badge"
+
 # D. Dependabot covers every ecosystem we ship.
 for ecosystem in nuget npm github-actions devcontainers; do
     grep -qE "package-ecosystem:\s*\"?$ecosystem\"?" "$DEPENDABOT" 2>/dev/null \
