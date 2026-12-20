@@ -86,6 +86,7 @@ lint: format-check   ## C# format check, ESLint, Prettier check, vue-tsc
 	@bash scripts/checks/vscode-config.sh
 	@$(MAKE) --no-print-directory lint-workflows
 	@bash scripts/checks/github-settings.sh --policy-only
+	@bash scripts/checks/zap-results-test.sh
 	@bash scripts/checks/devcontainer-config.sh
 	@bash scripts/checks/keycloak-config.sh
 	@bash scripts/checks/module-outbox-drift.sh
@@ -179,8 +180,8 @@ scim-sync:       ## push Keycloak users and groups to the CRM over SCIM
 keycloak-export: ## save Keycloak realm changes back to .devcontainer/keycloak/crm-realm.json
 	@bash scripts/keycloak-export.sh
 
-dast:            ## OWASP ZAP baseline against the local host
-	$(call todo,S2A-3,make dast runs the ZAP baseline scan)
+dast:            ## OWASP ZAP baseline against the published host (full=1: authenticated active API scan); needs Docker
+	@bash scripts/dast.sh $(if $(full),--full)
 
 check-github:    ## compare live repository settings with .github/rulesets (needs an admin gh login)
 	@bash scripts/checks/github-settings.sh

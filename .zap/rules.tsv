@@ -1,0 +1,3 @@
+# ZAP rule configuration (S2A-3), read by ZAP (-c) and by scripts/checks/zap-results.sh.
+# <plugin id> TAB IGNORE|WARN|FAIL TAB <reason>. A Medium alert passes the gate only if its rule is IGNORE or WARN
+# here with a reason. Every entry is reviewed like code: say why the alert does not apply or is accepted.

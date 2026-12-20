@@ -41,7 +41,8 @@
           { "context": "analyze (csharp)", "integration_id": 15368 },
           { "context": "analyze (javascript-typescript)", "integration_id": 15368 },
           { "context": "Dependency review", "integration_id": 15368 },
-          { "context": "Workflow lint", "integration_id": 15368 }
+          { "context": "Workflow lint", "integration_id": 15368 },
+          { "context": "DAST", "integration_id": 15368 }
         ]
       }
     },

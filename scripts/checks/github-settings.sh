@@ -14,7 +14,7 @@ fail() { echo "FAIL: $*" >&2; ERRORS=$((ERRORS + 1)); }
 
 MAIN=.github/rulesets/main.json
 TAGS=.github/rulesets/tags.json
-REQUIRED_CHECKS='["Dependency review","Workflow lint","analyze (csharp)","analyze (javascript-typescript)","verify"]'
+REQUIRED_CHECKS='["DAST","Dependency review","Workflow lint","analyze (csharp)","analyze (javascript-typescript)","verify"]'
 
 rule() { jq -c --arg t "$2" '.rules[] | select(.type == $t)' "$1"; }
 
