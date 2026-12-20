@@ -1,0 +1,4 @@
+{"site":[{"alerts":[
+ {"pluginid":"10038","alert":"Content Security Policy (CSP) Header Not Set","riskcode":"2","count":"3"},
+ {"pluginid":"10021","alert":"X-Content-Type-Options Header Missing","riskcode":"1","count":"2"},
+ {"pluginid":"40012","alert":"Cross Site Scripting (Reflected)","riskcode":"3","count":"1"}]}]}

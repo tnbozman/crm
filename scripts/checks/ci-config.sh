@@ -103,6 +103,18 @@ else
 fi
 grep -qE 'api\.scorecard\.dev/projects/github\.com/tnbozman/crm/badge' README.md || fail "README.md has no Scorecard badge"
 
+# L. DAST (S2A-3): the ZAP baseline on every PR, the authenticated scan weekly; both through make dast.
+DAST=.github/workflows/dast.yml
+if [[ -f "$DAST" ]]; then
+    grep -qE '^\s+pull_request:' "$DAST" || fail "$DAST does not run on pull requests"
+    grep -qE '^\s+-\s+cron:' "$DAST" || fail "$DAST has no weekly schedule"
+    grep -qE '^\s+run: make dast\s*$' "$DAST" || fail "$DAST does not run 'make dast'"
+    grep -qE '^\s+run: make dast full=1\s*$' "$DAST" || fail "$DAST does not run 'make dast full=1'"
+    grep -qE '^\s+name: DAST\s*$' "$DAST" || fail "$DAST has no job named 'DAST'"
+else
+    fail "$DAST is missing"
+fi
+
 # D. Dependabot covers every ecosystem we ship.
 for ecosystem in nuget npm github-actions devcontainers; do
     grep -qE "package-ecosystem:\s*\"?$ecosystem\"?" "$DEPENDABOT" 2>/dev/null \

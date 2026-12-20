@@ -26,4 +26,13 @@ for asset in $(grep -oE '(src|href)="/assets/[^"]+"' "$INDEX" | sed -E 's/^(src|
 done
 [[ $MISSING -eq 0 ]] || exit 1
 
-echo "publish-contains-spa: $INDEX and its assets are published."
+# A publish after a build (wwwroot already on disk, as in make build then make publish or make dast) must contain the
+# SPA too. Bug found in S2A-3: the SDK's pre-publish content step only picked up wwwroot when the build created it.
+rm -rf "$PUBLISH"
+make --no-print-directory publish >/dev/null
+if [[ ! -f "$INDEX" ]]; then
+    echo "FAIL: $INDEX missing after make publish with wwwroot already built" >&2
+    exit 1
+fi
+
+echo "publish-contains-spa: $INDEX and its assets are published, from a clean state and after a build."

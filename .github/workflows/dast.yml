@@ -1,0 +1,133 @@
+# DAST (S2A-3): OWASP ZAP against the host built by make publish. On every PR and push to main, a baseline (passive)
+# scan of the anonymous surface (Production settings, no identity provider, dev login off) that fails on any High
+# alert or a Medium not accepted in .zap/rules.tsv. Weekly, an active API scan as the readonly persona (dev login in a
+# CI-only Development configuration) that opens or updates an issue when it fails.
+name: DAST
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "7 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dast-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  baseline:
+    name: DAST
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env: &dast-env
+      CRM_DB_HOST: localhost
+      CRM_DB_USER: postgres
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Enable pnpm (packageManager in src/web/package.json)
+        run: corepack enable
+
+      # The password is generated per run and masked, as in ci.yml.
+      - name: Start PostgreSQL
+        run: |
+          password="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "CRM_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker run -d --name db -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD="$password" postgres:18
+          for _ in $(seq 1 60); do
+            docker exec db pg_isready -U postgres -h localhost >/dev/null 2>&1 && { echo "PostgreSQL ready"; exit 0; }
+            sleep 2
+          done
+          docker logs db; exit 1
+
+      - name: ZAP baseline scan of the anonymous surface
+        run: make dast
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-baseline
+          path: artifacts/dast/
+          if-no-files-found: ignore
+
+  authenticated:
+    name: DAST authenticated
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write # open or update the findings issue
+    env: *dast-env
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Enable pnpm (packageManager in src/web/package.json)
+        run: corepack enable
+
+      - name: Start PostgreSQL
+        run: |
+          password="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "CRM_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker run -d --name db -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD="$password" postgres:18
+          for _ in $(seq 1 60); do
+            docker exec db pg_isready -U postgres -h localhost >/dev/null 2>&1 && { echo "PostgreSQL ready"; exit 0; }
+            sleep 2
+          done
+          docker logs db; exit 1
+
+      - name: ZAP active API scan as the readonly persona
+        id: scan
+        run: make dast full=1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-authenticated
+          path: artifacts/dast/
+          if-no-files-found: ignore
+
+      - name: Open or update the findings issue
+        if: failure() && steps.scan.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="DAST: weekly authenticated scan found new alerts"
+          body="The weekly ZAP scan failed the policy (High, or Medium not accepted in .zap/rules.tsv). Report: $RUN_URL"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [[ -n "$number" ]]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
