@@ -82,6 +82,15 @@ else
     fail "$WFLINT is missing"
 fi
 
+# J. The weekly settings drift check (S2A-1) runs make check-github.
+SETTINGS=.github/workflows/repo-settings.yml
+if [[ -f "$SETTINGS" ]]; then
+    grep -qE '^\s+-\s+cron:' "$SETTINGS" || fail "$SETTINGS is not scheduled"
+    grep -qE '^\s+make check-github\s*$' "$SETTINGS" || fail "$SETTINGS does not run 'make check-github'"
+else
+    fail "$SETTINGS is missing"
+fi
+
 # D. Dependabot covers every ecosystem we ship.
 for ecosystem in nuget npm github-actions devcontainers; do
     grep -qE "package-ecosystem:\s*\"?$ecosystem\"?" "$DEPENDABOT" 2>/dev/null \

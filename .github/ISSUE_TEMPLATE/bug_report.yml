@@ -1,0 +1,35 @@
+name: Bug report
+description: Something does not work as described. Not for security vulnerabilities (see SECURITY.md).
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security vulnerabilities must be reported privately** through the Security tab, not here.
+        Use synthetic data only: no real personal data, credentials or classified material.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. make dev\n2. Sign in as the readonly persona\n3. ..."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: This is not a security vulnerability
+          required: true
+        - label: The report contains no secrets or real personal data
+          required: true

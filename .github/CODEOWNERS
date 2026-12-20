@@ -1,0 +1,10 @@
+# Code owners (S2A-1). The main ruleset requires a code owner's review, so a change to these paths needs the
+# maintainer's approval. Keep the security-sensitive list in step with scripts/checks/github-settings.sh.
+*                                   @tnbozman
+
+# Security-sensitive paths
+/.github/                           @tnbozman
+/infra/                             @tnbozman
+/src/Modules/Crm.Access/            @tnbozman
+/src/Crm.SharedKernel/Security/     @tnbozman
+/docs/compliance-matrix.md          @tnbozman

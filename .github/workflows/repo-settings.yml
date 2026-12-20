@@ -1,0 +1,33 @@
+# Repository settings drift check (S2A-1): the live rulesets, security features and Actions policy must match
+# .github/rulesets and scripts/checks/github-settings.sh. Weekly and on demand; a failure emails the maintainers.
+# REPO_SETTINGS_TOKEN is a fine-grained token for this repository only, read-only: Administration, Metadata,
+# Secret scanning alerts and Dependabot alerts. The default GITHUB_TOKEN cannot read these settings.
+name: Repository settings
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-github:
+    name: Repository settings
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare live settings with .github/rulesets
+        env:
+          GH_TOKEN: ${{ secrets.REPO_SETTINGS_TOKEN }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::REPO_SETTINGS_TOKEN is not set; see the comment at the top of this workflow"
+            exit 1
+          fi
+          make check-github
