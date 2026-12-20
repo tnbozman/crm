@@ -26,8 +26,7 @@ trap 'rm -rf "$TMP"' EXIT
 curl -fsSL -o "$TMP/$WHEEL" "https://files.pythonhosted.org/packages/py3/z/zizmor/${WHEEL}"
 echo "${SHA256}  $TMP/$WHEEL" | sha256sum --check --quiet
 # A wheel is a zip; the binary is its only script.
-python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); open(sys.argv[2], "wb").write(z.read(sys.argv[3]))' \
-    "$TMP/$WHEEL" "$TMP/zizmor" "zizmor-${VERSION}.data/scripts/zizmor"
+unzip -p "$TMP/$WHEEL" "zizmor-${VERSION}.data/scripts/zizmor" > "$TMP/zizmor"
 mkdir -p "$DIR"
 install -m 0755 "$TMP/zizmor" "$DIR/zizmor"
 echo "zizmor $VERSION installed to $DIR"

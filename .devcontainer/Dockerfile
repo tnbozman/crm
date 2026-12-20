@@ -9,6 +9,10 @@ RUN apt-get update && export DEBIAN_FRONTEND=noninteractive \
 COPY scripts/tools/install-actionlint.sh /tmp/install-actionlint.sh
 RUN bash /tmp/install-actionlint.sh /usr/local/bin && rm /tmp/install-actionlint.sh
 
+# zizmor (pinned and checksum-verified) for make lint (S2A-2)
+COPY scripts/tools/install-zizmor.sh /tmp/install-zizmor.sh
+RUN bash /tmp/install-zizmor.sh /usr/local/bin && rm /tmp/install-zizmor.sh
+
 # Warm the NuGet cache so the first restore is offline-fast.
 # Copy only the central package files; a warm-up project is added in S0-2 once
 # Directory.Packages.props is finalized and all package versions are known.
