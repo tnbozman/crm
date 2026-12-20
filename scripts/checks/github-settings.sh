@@ -54,6 +54,25 @@ else
     fail "$TAGS is missing"
 fi
 
+# Community and review files (S2A-1).
+CODEOWNERS=.github/CODEOWNERS
+if [[ -f "$CODEOWNERS" ]]; then
+    for path in /.github/ /infra/ /src/Modules/Crm.Access/ /src/Crm.SharedKernel/Security/ /docs/compliance-matrix.md; do
+        grep -qE "^${path//./\\.}\s+@" "$CODEOWNERS" || fail "$CODEOWNERS does not assign an owner to $path"
+    done
+else
+    fail "$CODEOWNERS is missing"
+fi
+[[ -f SECURITY.md ]] && grep -qi "security/advisories/new" SECURITY.md \
+    || fail "SECURITY.md is missing or does not point to private vulnerability reporting"
+[[ -f CONTRIBUTING.md ]] && grep -q "make verify" CONTRIBUTING.md && grep -q "Signed-off-by" CONTRIBUTING.md \
+    || fail "CONTRIBUTING.md is missing or does not cover make verify and DCO sign-off"
+[[ -f .github/pull_request_template.md ]] && grep -qi "security" .github/pull_request_template.md \
+    || fail ".github/pull_request_template.md is missing or has no security checklist"
+for template in bug_report.yml feature_request.yml config.yml; do
+    [[ -f ".github/ISSUE_TEMPLATE/$template" ]] || fail ".github/ISSUE_TEMPLATE/$template is missing"
+done
+
 if [[ "${1:-}" == "--policy-only" ]]; then
     [[ $ERRORS -eq 0 ]] && { echo "github-settings: ruleset files meet the policy."; exit 0; }
     echo "github-settings: $ERRORS policy check(s) failed." >&2; exit 1
