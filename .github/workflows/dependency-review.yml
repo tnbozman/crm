@@ -22,5 +22,6 @@ jobs:
           fail-on-severity: high
           # Test and build tooling runs in CI and on developer machines, so its vulnerabilities block too.
           fail-on-scopes: runtime, development
-          allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0
+          # Must match .github/licence-allow-list.txt (ADR-019); ci-config.sh checks it.
+          allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, PostgreSQL
           comment-summary-in-pr: always

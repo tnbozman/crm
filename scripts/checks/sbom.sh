@@ -28,8 +28,22 @@ check() {
 check backend.cdx.json Microsoft.AspNetCore.OpenApi
 check frontend.cdx.json vue openvue
 
+# Licence report (S2A-2): one row per shipped component of both ecosystems, attached to the SBOM artifact.
+REPORT=artifacts/sbom/licences.csv
+if [[ -s "$REPORT" ]]; then
+    head -1 "$REPORT" | grep -qx 'ecosystem,name,version,licence' || fail "$REPORT header is not 'ecosystem,name,version,licence'"
+    for ecosystem in nuget npm; do
+        grep -q "^$ecosystem," "$REPORT" || fail "$REPORT has no $ecosystem rows"
+    done
+    grep -q '^nuget,Npgsql,' "$REPORT" || fail "$REPORT does not list Npgsql"
+    grep -q '^npm,vue,' "$REPORT" || fail "$REPORT does not list vue"
+    echo "$REPORT: $(($(wc -l <"$REPORT") - 1)) components"
+else
+    fail "$REPORT missing or empty"
+fi
+
 if [[ $ERRORS -eq 0 ]]; then
-    echo "sbom: CycloneDX SBOMs produced."
+    echo "sbom: CycloneDX SBOMs and licence report produced."
 else
     exit 1
 fi

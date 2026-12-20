@@ -143,10 +143,11 @@ check-module-new: ## scaffold a module in a temporary copy: it builds, passes th
 audit:           ## fail on High/Critical vulnerabilities (NuGet incl. transitive, npm)
 	@bash scripts/checks/dependency-audit.sh
 
-sbom:            ## CycloneDX SBOMs of what ships: artifacts/sbom/{backend,frontend}.cdx.json
+sbom:            ## CycloneDX SBOMs and licence report of what ships: artifacts/sbom/{backend,frontend}.cdx.json, licences.csv
 	mkdir -p artifacts/sbom
 	dotnet tool run dotnet-CycloneDX $(HOST)/Crm.Host.csproj -o artifacts/sbom -fn backend.cdx.json -F Json
 	cd $(WEB) && pnpm sbom --sbom-format cyclonedx --prod > $(CURDIR)/artifacts/sbom/frontend.cdx.json
+	@bash scripts/checks/licence-report.sh
 
 secret-scan:     ## gitleaks over the working tree (tracked and untracked, not ignored)
 	@bash scripts/checks/secret-scan.sh

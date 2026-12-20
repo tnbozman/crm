@@ -66,10 +66,11 @@ if [[ -f "$DEPREVIEW" ]]; then
     grep -qE '^\s+-?\s*uses: actions/dependency-review-action@' "$DEPREVIEW" || fail "$DEPREVIEW does not use actions/dependency-review-action"
     grep -qE '^\s+fail-on-severity: high\s*$' "$DEPREVIEW" || fail "$DEPREVIEW must fail on high (and critical) vulnerabilities"
     grep -qE '^\s+comment-summary-in-pr: always\s*$' "$DEPREVIEW" || fail "$DEPREVIEW must comment a summary on the PR"
-    # The licence allow-list is ADR-019's, exactly: widening it needs an ADR.
+    # The licence allow-list is .github/licence-allow-list.txt (ADR-019), exactly, in the same order.
     allowed=$(sed -nE 's/^\s+allow-licenses:\s*(.*)$/\1/p' "$DEPREVIEW" | tr -d ' "' )
-    [[ "$allowed" == "MIT,Apache-2.0,BSD-2-Clause,BSD-3-Clause,ISC,MPL-2.0" ]] \
-        || fail "$DEPREVIEW allow-licenses must be ADR-019's list (found: '$allowed')"
+    expected=$(grep -vE '^\s*(#|$)' .github/licence-allow-list.txt | paste -sd, -)
+    [[ "$allowed" == "$expected" ]] \
+        || fail "$DEPREVIEW allow-licenses must be .github/licence-allow-list.txt (expected '$expected', found '$allowed')"
 else
     fail "$DEPREVIEW is missing"
 fi
