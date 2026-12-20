@@ -495,6 +495,8 @@ export interface components {
         };
         HealthResponse: {
             status: string;
+            version: string;
+            commit?: null | string;
         };
         MeResponse: {
             /** Format: uuid */

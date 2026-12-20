@@ -61,7 +61,7 @@ cleanup() {
 trap cleanup EXIT
 
 for _ in $(seq 1 60); do
-    [[ "$(curl -sk -m 2 "$URL/api/v1/health" || true)" == '{"status":"ok"}' ]] && break
+    curl -sk -m 2 "$URL/api/v1/health" 2>/dev/null | grep '"status":"ok"' >/dev/null && break
     if ! kill -0 "$HOST_PID" 2>/dev/null; then
         echo "dast: the host exited before it answered. Log:" >&2
         tail -30 "$LOG" >&2
