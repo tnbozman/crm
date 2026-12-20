@@ -47,6 +47,7 @@ Statuses: ☐ planned, ◐ in progress, ● implemented with evidence. Update th
 | No local passwords; federated sign-in only | S1-6b, S1-7, S2B-2 |
 | Account lifecycle by SCIM, deprovisioning ends sessions | S2B-3, S2B-4, S3-5, S8 gate |
 | Protocol negative tests (SAML wrapping, replay, audience) | S2B-2, S2B-5, S18-2 |
+| PR security gates: dependency vulnerabilities and licence allow-list, workflow lint, read-only workflow tokens, secret scan, licence report (3.4.1–3.4.3, 3.4.8–3.4.9, 3.11.2, 3.14.1) | S2A-2 ([evidence](evidence/s02a/S2A-2-pr-security-gates.md)) |
 | Repository governance and supply chain (rulesets, dependency review, workflow lint, Scorecard, attestations) | S2A-1 to S2A-5, S3-3 |
 | Dynamic testing | S2A-3, S8-7 |
 | Insert-only audit | S2-1, S2-2, S3-2 |
