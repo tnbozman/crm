@@ -22,3 +22,5 @@ Locally, each check is also seen failing first against a planted file before it 
 | Check | Seen failing first |
 | --- | --- |
 | `ci-config.sh` G: every workflow's top-level `permissions` is exactly `contents: read` | Planted a workflow with no `permissions:` and one with `contents: write`: both failed (`found: ''`, `found: 'contents: write'`). Plants removed; `ci.yml` and `codeql.yml` pass |
+| `ci-config.sh` H: zizmor 1.33.1 over `.github/` (workflows and Dependabot), offline | Planted a `pull_request` step running `echo "${{ github.event.pull_request.title }}"`: `error[template-injection]` and "zizmor reported problems" (actionlint also flagged it). It also reported `dependabot-cooldown` on the deliberate one-day cooldown (ADR-002); `.github/zizmor.yml` sets the threshold to 1 day rather than changing the policy |
+| `install-zizmor.sh` (pinned to the PyPI wheel's SHA-256) | A tampered checksum: `sha256sum: WARNING: 1 computed checksum did NOT match`, exit 1, nothing installed |

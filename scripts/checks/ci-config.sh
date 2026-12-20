@@ -45,6 +45,17 @@ else
     echo "warn: actionlint not installed; run scripts/tools/install-actionlint.sh" >&2
 fi
 
+# H. zizmor (installed by scripts/tools/install-zizmor.sh): template injection, excessive permissions, unpinned
+#    actions, pull_request_target misuse, Dependabot cooldown. Offline here so make lint is deterministic; the
+#    Workflow lint job also runs the online audits. Settings in .github/zizmor.yml.
+if command -v zizmor >/dev/null; then
+    zizmor --offline --quiet --no-progress . || fail "zizmor reported problems"
+elif [[ -n "${CI:-}" ]]; then
+    fail "zizmor is not installed in CI; run scripts/tools/install-zizmor.sh"
+else
+    echo "warn: zizmor not installed; run scripts/tools/install-zizmor.sh" >&2
+fi
+
 # D. Dependabot covers every ecosystem we ship.
 for ecosystem in nuget npm github-actions devcontainers; do
     grep -qE "package-ecosystem:\s*\"?$ecosystem\"?" "$DEPENDABOT" 2>/dev/null \

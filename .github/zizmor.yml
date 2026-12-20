@@ -1,0 +1,6 @@
+# zizmor settings (S2A-2). Run by scripts/checks/ci-config.sh (make lint) and the Workflow lint job.
+rules:
+  dependabot-cooldown:
+    config:
+      # ADR-002: updates wait one day after release, the same release-age policy as pnpm.
+      days: 1
