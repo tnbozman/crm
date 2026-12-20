@@ -29,3 +29,17 @@ Locally, each check is also seen failing first against a planted file before it 
 | `install-gitleaks.sh` (pinned to the release's `checksums.txt`) | A tampered checksum: "computed checksum did NOT match", exit 1 |
 | Licence report: `make sbom` writes `artifacts/sbom/licences.csv` from both SBOMs (`licence-report.sh`), CI uploads it in `sbom-cyclonedx`; `sbom.sh` checks it | `sbom.sh` failed: "licences.csv missing or empty". The first report then failed on `Npgsql` and `Npgsql.EntityFrameworkCore.PostgreSQL` (licence `PostgreSQL`, not on the list): ADR-019 amended to allow it |
 | `ci-config.sh` I: dependency review's `allow-licenses` equals `.github/licence-allow-list.txt` | Failed after `PostgreSQL` joined the file and before the workflow had it |
+
+## Artefacts
+
+- Full-history secret scan: [S2A-2/secret-scan-history-2026-12-20.txt](S2A-2/secret-scan-history-2026-12-20.txt). 146 commits, one finding: the synthetic password in `PasswordEndpointTests` (a test that proves there is no password endpoint). Not a real credential, nothing to rotate. It is marked `gitleaks:allow` inline and its historical fingerprint is in `.gitleaksignore`. With that, the scan is clean.
+- Pinned tools: zizmor 1.33.1 (PyPI wheel SHA-256), gitleaks 8.30.1 (release `checksums.txt`), actionlint 1.7.12 (S0-10). Pinned action: `actions/dependency-review-action` v5.0.1 `bbc44d14…` (tag resolved with `git ls-remote`).
+
+## Decisions
+
+- **Dependency review fails on development dependencies too** (`fail-on-scopes: runtime, development`). Test and build tooling runs in CI and on developer machines, so a vulnerable dev package is a supply-chain risk.
+- **zizmor runs offline in `make lint`** (deterministic, no token) and **online in the Workflow lint job** with the read-only `GITHUB_TOKEN` (impostor commits, known-vulnerable actions, ref confusion).
+- **Dependabot keeps its one-day cooldown** (ADR-002). zizmor's default wants seven days; `.github/zizmor.yml` sets its threshold to one day instead of changing the policy.
+- **The secret scan copies the files git would see** (tracked, and untracked but not ignored) into a scratch directory, so build output is never scanned and findings show repository paths. Push protection still guards pushes; the history scan is `scripts/checks/secret-scan.sh --history`.
+- **One licence allow-list**, `.github/licence-allow-list.txt`, used by `make sbom` (fails on a shipped component outside it) and checked against dependency review. `PostgreSQL` was added for Npgsql (ADR-019 amendment).
+- **Fixed on the way: `main` no longer restored.** NuGet Audit failed on GHSA-47j5-f64q-w7xc (moderate, ASP.NET Core Identity EF Core 10.0.15) and GHSA-jhxf-6qff-p2jg (high, `Microsoft.Bcl.Cryptography` 10.0.2, transitive through `Microsoft.IdentityModel.Tokens`). Bumped the 10.0.x packages and `dotnet-ef` to 10.0.16 and pinned `Microsoft.Bcl.Cryptography` 10.0.16 with central transitive pinning. This supersedes Dependabot #46 and #48.
