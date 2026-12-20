@@ -17,6 +17,9 @@ elif ! grep -qE '^\s+run:\s+make verify\s*$' "$CI"; then
     fail "$CI does not run 'make verify'"
 fi
 
+# A2. make verify scans the working tree for secrets (S2A-2).
+grep -qE '^verify:[^#]*\bsecret-scan\b' Makefile || fail "Makefile: verify does not depend on secret-scan"
+
 # B. Every action is pinned to a full commit SHA (supply chain: tags can be moved).
 shopt -s nullglob
 WORKFLOWS=(.github/workflows/*.yml .github/workflows/*.yaml)

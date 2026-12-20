@@ -24,7 +24,7 @@ todo = @echo "TODO($(1)): $(2)" >&2
         test test-unit test-int test-arch test-web test-e2e \
         lint lint-workflows format format-check api-client api-client-check \
         db-up db-reset migrate migration-add module-new \
-        publish check-dev check-spa check-module-new audit sbom check-sbom verify ai-smoke coverage clean \
+        publish check-dev check-spa check-module-new audit secret-scan sbom check-sbom verify ai-smoke coverage clean \
         event-catalogue scim-sync keycloak-export dast check-github
 
 help:            ## list targets
@@ -148,10 +148,13 @@ sbom:            ## CycloneDX SBOMs of what ships: artifacts/sbom/{backend,front
 	dotnet tool run dotnet-CycloneDX $(HOST)/Crm.Host.csproj -o artifacts/sbom -fn backend.cdx.json -F Json
 	cd $(WEB) && pnpm sbom --sbom-format cyclonedx --prod > $(CURDIR)/artifacts/sbom/frontend.cdx.json
 
+secret-scan:     ## gitleaks over the working tree (tracked and untracked, not ignored)
+	@bash scripts/checks/secret-scan.sh
+
 check-sbom:      ## produce the SBOMs and check they are valid CycloneDX listing known components
 	@bash scripts/checks/sbom.sh
 
-verify: lint build test api-client-check audit check-spa check-module-new   ## what CI runs
+verify: lint secret-scan build test api-client-check audit check-spa check-module-new   ## what CI runs
 
 ai-smoke:        ## calls each configured AI provider once (skipped without keys)
 	$(call todo,S2-7,make ai-smoke calls each configured AI provider)

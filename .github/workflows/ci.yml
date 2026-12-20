@@ -39,10 +39,11 @@ jobs:
       - name: Enable pnpm (packageManager in src/web/package.json)
         run: corepack enable
 
-      - name: Install actionlint and zizmor (pinned, checksum-verified)
+      - name: Install actionlint, zizmor and gitleaks (pinned, checksum-verified)
         run: |
           scripts/tools/install-actionlint.sh "$HOME/.local/bin"
           scripts/tools/install-zizmor.sh "$HOME/.local/bin"
+          scripts/tools/install-gitleaks.sh "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       # PostgreSQL for integration tests. The password is generated per run and masked, so no
@@ -87,7 +88,7 @@ jobs:
       - name: Restore
         run: make setup
 
-      - name: Verify (lint, build, tests, api-client drift, audit, SPA checks)
+      - name: Verify (lint, secret scan, build, tests, api-client drift, audit, SPA checks)
         run: make verify
 
       - name: Install the Playwright browser (version from src/web/package.json)
