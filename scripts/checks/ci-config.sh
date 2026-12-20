@@ -56,6 +56,28 @@ else
     echo "warn: zizmor not installed; run scripts/tools/install-zizmor.sh" >&2
 fi
 
+# I. PR gates (S2A-2). The job names are the required status checks in .github/rulesets/main.json.
+DEPREVIEW=.github/workflows/dependency-review.yml
+if [[ -f "$DEPREVIEW" ]]; then
+    grep -qE '^\s+name: Dependency review\s*$' "$DEPREVIEW" || fail "$DEPREVIEW has no job named 'Dependency review'"
+    grep -qE '^\s+-?\s*uses: actions/dependency-review-action@' "$DEPREVIEW" || fail "$DEPREVIEW does not use actions/dependency-review-action"
+    grep -qE '^\s+fail-on-severity: high\s*$' "$DEPREVIEW" || fail "$DEPREVIEW must fail on high (and critical) vulnerabilities"
+    grep -qE '^\s+comment-summary-in-pr: always\s*$' "$DEPREVIEW" || fail "$DEPREVIEW must comment a summary on the PR"
+    # The licence allow-list is ADR-019's, exactly: widening it needs an ADR.
+    allowed=$(sed -nE 's/^\s+allow-licenses:\s*(.*)$/\1/p' "$DEPREVIEW" | tr -d ' "' )
+    [[ "$allowed" == "MIT,Apache-2.0,BSD-2-Clause,BSD-3-Clause,ISC,MPL-2.0" ]] \
+        || fail "$DEPREVIEW allow-licenses must be ADR-019's list (found: '$allowed')"
+else
+    fail "$DEPREVIEW is missing"
+fi
+WFLINT=.github/workflows/workflow-lint.yml
+if [[ -f "$WFLINT" ]]; then
+    grep -qE '^\s+name: Workflow lint\s*$' "$WFLINT" || fail "$WFLINT has no job named 'Workflow lint'"
+    grep -qE '^\s+run: make lint-workflows\s*$' "$WFLINT" || fail "$WFLINT does not run 'make lint-workflows'"
+else
+    fail "$WFLINT is missing"
+fi
+
 # D. Dependabot covers every ecosystem we ship.
 for ecosystem in nuget npm github-actions devcontainers; do
     grep -qE "package-ecosystem:\s*\"?$ecosystem\"?" "$DEPENDABOT" 2>/dev/null \

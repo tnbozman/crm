@@ -1,0 +1,40 @@
+# Workflow lint (S2A-2): actionlint and zizmor over every workflow and the Dependabot configuration, plus the CI
+# configuration rules in scripts/checks/ci-config.sh. Required by the main ruleset.
+name: Workflow lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-lint:
+    name: Workflow lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint and zizmor (pinned, checksum-verified)
+        run: |
+          scripts/tools/install-actionlint.sh "$HOME/.local/bin"
+          scripts/tools/install-zizmor.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: CI configuration, actionlint and zizmor (offline audits)
+        run: make lint-workflows
+
+      # The online audits: impostor commits, known-vulnerable actions, ref confusion. Read-only token.
+      - name: zizmor online audits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: zizmor --no-progress --format=github .

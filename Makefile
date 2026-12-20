@@ -22,7 +22,7 @@ todo = @echo "TODO($(1)): $(2)" >&2
 
 .PHONY: help doctor setup hooks build build-backend build-web run dev dev-web \
         test test-unit test-int test-arch test-web test-e2e \
-        lint format format-check api-client api-client-check \
+        lint lint-workflows format format-check api-client api-client-check \
         db-up db-reset migrate migration-add module-new \
         publish check-dev check-spa check-module-new audit sbom check-sbom verify ai-smoke coverage clean \
         event-catalogue scim-sync keycloak-export dast check-github
@@ -84,12 +84,15 @@ lint: format-check   ## C# format check, ESLint, Prettier check, vue-tsc
 	@bash scripts/checks/pnpm-version.sh
 	@bash scripts/checks/make-targets.sh
 	@bash scripts/checks/vscode-config.sh
-	@bash scripts/checks/ci-config.sh
+	@$(MAKE) --no-print-directory lint-workflows
 	@bash scripts/checks/devcontainer-config.sh
 	@bash scripts/checks/keycloak-config.sh
 	@bash scripts/checks/module-outbox-drift.sh
 	cd $(WEB) && pnpm lint
 	cd $(WEB) && pnpm typecheck
+
+lint-workflows:  ## CI configuration rules, actionlint and zizmor over .github (the Workflow lint job)
+	@bash scripts/checks/ci-config.sh
 
 format:          ## apply formatting
 	dotnet format $(SLN)
