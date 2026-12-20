@@ -87,6 +87,7 @@ lint: format-check   ## C# format check, ESLint, Prettier check, vue-tsc
 	@$(MAKE) --no-print-directory lint-workflows
 	@bash scripts/checks/github-settings.sh --policy-only
 	@bash scripts/checks/zap-results-test.sh
+	@bash scripts/checks/pr-title-test.sh
 	@bash scripts/checks/devcontainer-config.sh
 	@bash scripts/checks/keycloak-config.sh
 	@bash scripts/checks/module-outbox-drift.sh

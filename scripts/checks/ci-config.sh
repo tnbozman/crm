@@ -115,6 +115,17 @@ else
     fail "$DAST is missing"
 fi
 
+# M. PR titles are Conventional Commits (S2A-5); Dependabot's titles follow it too.
+PRTITLE=.github/workflows/pr-title.yml
+if [[ -f "$PRTITLE" ]]; then
+    grep -qE '^\s+name: PR title\s*$' "$PRTITLE" || fail "$PRTITLE has no job named 'PR title'"
+    grep -qE 'scripts/checks/pr-title\.sh "\$TITLE"' "$PRTITLE" || fail "$PRTITLE does not run pr-title.sh on the title (through an env variable)"
+else
+    fail "$PRTITLE is missing"
+fi
+[[ $(grep -cE '^\s+prefix: "?build\(deps\)"?' "$DEPENDABOT") -eq $(grep -cE '^\s+-\s+package-ecosystem:' "$DEPENDABOT") ]] \
+    || fail "$DEPENDABOT: every ecosystem needs commit-message prefix build(deps), so its PR titles pass the PR-title check"
+
 # D. Dependabot covers every ecosystem we ship.
 for ecosystem in nuget npm github-actions devcontainers; do
     grep -qE "package-ecosystem:\s*\"?$ecosystem\"?" "$DEPENDABOT" 2>/dev/null \
