@@ -129,8 +129,8 @@ migration-add:   ## make migration-add module=Directory name=AddOrganisation
 module-new:      ## scaffold a module: make module-new name=Directory
 	@bash scripts/new-module.sh "$(name)"
 
-publish:         ## publish the host (includes wwwroot)
-	dotnet publish $(HOST) -c Release -o artifacts/publish
+publish:         ## publish the host (includes wwwroot); VERSION=1.2.3 stamps a release version (default 0.0.0-dev)
+	dotnet publish $(HOST) -c Release -o artifacts/publish -p:Version=$(or $(VERSION),0.0.0-dev)
 
 check-dev:       ## smoke test make dev (needs ports 5001 and 5173 free; not part of verify)
 	@bash scripts/checks/dev-smoke.sh
