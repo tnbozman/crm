@@ -1,0 +1,12 @@
+# Plant (S2A-2 throwaway, do not merge): no top-level permissions.
+name: Plant permissions
+
+on:
+  workflow_dispatch:
+
+jobs:
+  plant:
+    name: Plant
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo hello
