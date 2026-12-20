@@ -53,7 +53,7 @@ Tests first (each verified with a throwaway PR, then reverted, as in S0-10):
 
 Implement: the workflows and checks above; Dependabot groups unchanged; no auto-merge (a human reviews every dependency PR).
 
-### S2A-3 Dynamic application security testing (E39)
+### ✅ S2A-3 Dynamic application security testing (E39)
 
 *As the security officer I want the running app probed on every PR, not only at pen-test time.*
 
