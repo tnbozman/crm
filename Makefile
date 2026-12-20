@@ -85,6 +85,7 @@ lint: format-check   ## C# format check, ESLint, Prettier check, vue-tsc
 	@bash scripts/checks/make-targets.sh
 	@bash scripts/checks/vscode-config.sh
 	@$(MAKE) --no-print-directory lint-workflows
+	@bash scripts/checks/github-settings.sh --policy-only
 	@bash scripts/checks/devcontainer-config.sh
 	@bash scripts/checks/keycloak-config.sh
 	@bash scripts/checks/module-outbox-drift.sh
@@ -181,5 +182,5 @@ keycloak-export: ## save Keycloak realm changes back to .devcontainer/keycloak/c
 dast:            ## OWASP ZAP baseline against the local host
 	$(call todo,S2A-3,make dast runs the ZAP baseline scan)
 
-check-github:    ## compare live repository settings with .github/rulesets
-	$(call todo,S2A-1,make check-github runs scripts/checks/github-settings.sh)
+check-github:    ## compare live repository settings with .github/rulesets (needs an admin gh login)
+	@bash scripts/checks/github-settings.sh

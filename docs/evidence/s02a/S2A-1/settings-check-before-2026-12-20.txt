@@ -1,0 +1,20 @@
+# make check-github against the live repository before the rulesets are applied, 2026-12-20T21:06:00Z.
+# Run from the cloud container: its token cannot read Actions or vulnerability settings, so those rows read 'or the token cannot read it'.
+FAIL: ruleset 'main' on tnbozman/crm differs from .github/rulesets/main.json (< file, > live):
+    < {"bypass_actors":[{"actor_id":5,"actor_type":"RepositoryRole","bypass_mode":"pull_request"}],"conditions":{"ref_name":{"exclude":[],"include":["~DEFAULT_BRANCH"]}},"enforcement":"active","name":"main","target":"branch"}
+    < {"parameters":{"code_scanning_tools":[{"alerts_threshold":"errors","security_alerts_threshold":"high_or_higher","tool":"CodeQL"}]},"type":"code_scanning"}
+    > {"bypass_actors":[{"actor_id":2,"actor_type":"RepositoryRole","bypass_mode":"always"}],"conditions":{"ref_name":{"exclude":[],"include":["~DEFAULT_BRANCH"]}},"enforcement":"active","name":"main","target":"branch"}
+    < {"parameters":{"allowed_merge_methods":["squash"],"dismiss_stale_reviews_on_push":true,"require_code_owner_review":true,"require_last_push_approval":false,"required_approving_review_count":1,"required_review_thread_resolution":true},"type":"pull_request"}
+    < {"type":"required_linear_history"}
+    < {"type":"required_signatures"}
+    < {"parameters":{"do_not_enforce_on_create":false,"required_status_checks":[{"context":"Dependency review","integration_id":15368},{"context":"Workflow lint","integration_id":15368},{"context":"analyze (csharp)","integration_id":15368},{"context":"analyze (javascript-typescript)","integration_id":15368},{"context":"verify","integration_id":15368}],"strict_required_status_checks_policy":false},"type":"required_status_checks"}
+    > {"parameters":{"allowed_merge_methods":["merge","squash","rebase"],"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_approving_review_count":0,"required_review_thread_resolution":false},"type":"pull_request"}
+FAIL: ruleset 'release tags' (.github/rulesets/tags.json) does not exist on tnbozman/crm
+FAIL: private vulnerability reporting is not enabled on tnbozman/crm (or the token cannot read it)
+FAIL: Dependabot alerts are not enabled on tnbozman/crm (or the token cannot read them)
+FAIL: Actions default GITHUB_TOKEN permission is not read-only on tnbozman/crm (or the token cannot read it)
+FAIL: Actions may approve pull requests on tnbozman/crm (or the token cannot read it)
+FAIL: Actions policy does not require SHA-pinned actions on tnbozman/crm (or the token cannot read it)
+FAIL: workflows from forks do not need approval for all outside contributors on tnbozman/crm (or the token cannot read it)
+
+github-settings: 8 check(s) failed for tnbozman/crm.
