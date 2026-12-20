@@ -1,5 +1,7 @@
 # CRM implementation pack
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tnbozman/crm/badge)](https://scorecard.dev/viewer/?uri=github.com/tnbozman/crm) [![CI](https://github.com/tnbozman/crm/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tnbozman/crm/actions/workflows/ci.yml)
+
 A set of markdown files for building the CRM incrementally with Claude, test first, one sprint at a time. Sprints are units of work, not calendar fortnights; progress is governed by human-signed milestone gates (`docs/sprints/00-sprint-plan.md`).
 
 **Revision 2 (December 2026).** The repository is open source and the plan now includes GitHub DevSecOps (new sprint S2A), standards-based identity with OIDC, SAML 2.0 and SCIM 2.0 tested against Keycloak in the devcontainer (S1-6a/6b, new sprint S2B), OpenTelemetry with a log event catalogue (S2-4), composition and DI rules and a regression strategy (`CLAUDE.md`, `docs/testing.md`), and standards-based data access (ADR-016, S23-5). Completed S0 and S1 stories are unchanged. `docs/roadmap-revision-2.md` lists every file that changed.
