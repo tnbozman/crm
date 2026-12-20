@@ -1,6 +1,6 @@
 # S2A-2 evidence: pull request security gates
 
-Status: complete in code (2026-12-20); throwaway PRs run. Plant branches `s2a-2-plant-1`…`6` await deletion by the developer (the session's token cannot delete branches). Story in [s02a-open-source-devsecops.md](../../sprints/s02a-open-source-devsecops.md#s2a-2-pull-request-security-gates-e39-e49).
+Status: complete (2026-12-20); throwaway PRs run. Plant branches `s2a-2-plant-1`…`6` await deletion by the developer (the session's token cannot delete branches). Story in [s02a-open-source-devsecops.md](../../sprints/s02a-open-source-devsecops.md#s2a-2-pull-request-security-gates-e39-e49).
 
 ## Throwaway-PR test plan
 
@@ -13,7 +13,7 @@ without merging (branch deleted). The run URL and the failing message go in the 
 | 2 | Add `ffmpeg-static` (GPL-3.0-or-later) to `src/web/package.json` | `Dependency review` fails on a licence outside the allow-list | [#54](https://github.com/tnbozman/crm/pull/54): `Dependency review` failed, "detected incompatible licenses" (`GPL-3.0-or-later`), comment lists it. Closed |
 | 3 | Add a workflow step `run: echo "${{ github.event.pull_request.title }}"` | `Workflow lint` fails: zizmor `template-injection` | [#55](https://github.com/tnbozman/crm/pull/55): `Workflow lint` and `verify` failed: `error[template-injection]`, actionlint also flagged it. Closed |
 | 4 | Add a workflow without top-level `permissions:` | `Workflow lint` and `CI / verify` fail: `ci-config.sh` "no top-level permissions: contents: read" | [#56](https://github.com/tnbozman/crm/pull/56): `Workflow lint` and `verify` failed: "plant-permissions.yml: top-level permissions must be exactly 'contents: read' (found: '')", zizmor `excessive-permissions`. Closed |
-| 5 | Commit a fake AWS key in a test fixture (`AKIA` + 16 synthetic characters) | `CI / verify` fails: `make secret-scan` (gitleaks) | [#57](https://github.com/tnbozman/crm/pull/57): `verify` failed at `make secret-scan`: `generic-api-key` in `tests/plant/settings.ini`, "leaks found: 1". Closed |
+| 5 | Commit a synthetic high-entropy API key in a test fixture (`tests/plant/settings.ini`) | `CI / verify` fails: `make secret-scan` (gitleaks) | [#57](https://github.com/tnbozman/crm/pull/57): `verify` failed at `make secret-scan`: `generic-api-key` in `tests/plant/settings.ini`, "leaks found: 1". Closed |
 
 Run 2026-12-20 against the S2A-2 branch (each plant branched from it, PR base the same branch).
 
