@@ -1,0 +1,15 @@
+# Plant (S2A-2 throwaway, do not merge): template injection.
+name: Plant injection
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  plant:
+    name: Plant
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "${{ github.event.pull_request.title }}"
