@@ -45,7 +45,7 @@ public sealed class PasswordEndpointTests(AccessHostDatabase database) : IClassF
     public async Task PasswordEndpoints_DoNotAcceptAPost(string path)
     {
         using var client = factory.CreateClientFor(new TestUserBuilder().WithRoles(Roles.Admin).Build());
-        using var body = new StringContent("""{"email":"robin@crm.example","password":"Correct-Horse-Battery-Staple-1"}""", System.Text.Encoding.UTF8, "application/json");
+        using var body = new StringContent("""{"email":"robin@crm.example","password":"Correct-Horse-Battery-Staple-1"}""", System.Text.Encoding.UTF8, "application/json"); // gitleaks:allow (synthetic, proves no password endpoint)
 
         using var response = await client.PostAsync(new Uri(path, UriKind.Relative), body, TestContext.Current.CancellationToken);
 

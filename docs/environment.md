@@ -194,7 +194,7 @@ HOST := src/Crm.Host
 
 .PHONY: help setup hooks build build-backend build-web run dev \
         test test-unit test-int test-arch test-web test-e2e \
-        lint format format-check api-client api-client-check \
+        lint lint-workflows secret-scan format format-check api-client api-client-check \
         db-up db-reset migrate migration-add module-new \
         publish check-module-new verify ai-smoke coverage clean
 

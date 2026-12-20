@@ -1,0 +1,27 @@
+# Dependency review (S2A-2, E39): blocks a PR that adds a dependency with a high or critical vulnerability, or one
+# whose licence is outside the ADR-019 allow-list, and comments a summary on the PR. Required by the main ruleset.
+name: Dependency review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # read the base and head manifests
+      pull-requests: write # comment the summary on the PR
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          # Test and build tooling runs in CI and on developer machines, so its vulnerabilities block too.
+          fail-on-scopes: runtime, development
+          # Must match .github/licence-allow-list.txt (ADR-019); ci-config.sh checks it.
+          allow-licenses: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, MPL-2.0, PostgreSQL
+          comment-summary-in-pr: always

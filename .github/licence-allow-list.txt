@@ -1,0 +1,9 @@
+# Licences allowed for dependencies (SPDX IDs), ADR-019. Adding one needs an ADR. Read by
+# scripts/checks/licence-report.sh (make sbom) and checked against dependency-review.yml by ci-config.sh.
+MIT
+Apache-2.0
+BSD-2-Clause
+BSD-3-Clause
+ISC
+MPL-2.0
+PostgreSQL

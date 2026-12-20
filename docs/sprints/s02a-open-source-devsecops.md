@@ -40,7 +40,7 @@ Decision for the developer (record in ADR-019): require signed commits on `main`
 
 Done when: the script passes against the live repository; a planted drift (temporarily lower review count) makes it fail.
 
-### S2A-2 Pull request security gates (E39, E49)
+### ✅ S2A-2 Pull request security gates (E39, E49)
 
 *As a reviewer I see supply-chain and workflow risks before I read the diff.*
 

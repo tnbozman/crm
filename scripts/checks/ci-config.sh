@@ -17,6 +17,9 @@ elif ! grep -qE '^\s+run:\s+make verify\s*$' "$CI"; then
     fail "$CI does not run 'make verify'"
 fi
 
+# A2. make verify scans the working tree for secrets (S2A-2).
+grep -qE '^verify:[^#]*\bsecret-scan\b' Makefile || fail "Makefile: verify does not depend on secret-scan"
+
 # B. Every action is pinned to a full commit SHA (supply chain: tags can be moved).
 shopt -s nullglob
 WORKFLOWS=(.github/workflows/*.yml .github/workflows/*.yaml)
@@ -28,6 +31,14 @@ for wf in "${WORKFLOWS[@]}"; do
     done < <(grep -E '^\s*-?\s*uses:' "$wf" || true)
 done
 
+# G. Every workflow's top-level permissions are exactly 'contents: read'; jobs widen only what they need (S2A-2).
+for wf in "${WORKFLOWS[@]}"; do
+    top=$(awk '/^permissions:/ { inblock = 1; sub(/^permissions:[[:space:]]*/, ""); if ($0 != "") print; next }
+               inblock && /^[^[:space:]#]/ { exit }
+               inblock && NF && $1 !~ /^#/ { sub(/[[:space:]]*#.*/, ""); sub(/^[[:space:]]+/, ""); print }' "$wf")
+    [[ "$top" == "contents: read" ]] || fail "$wf: top-level permissions must be exactly 'contents: read' (found: '${top//$'\n'/, }')"
+done
+
 # C. actionlint (installed by scripts/tools/install-actionlint.sh in the devcontainer and CI).
 if command -v actionlint >/dev/null; then
     if [[ ${#WORKFLOWS[@]} -gt 0 ]]; then
@@ -35,6 +46,40 @@ if command -v actionlint >/dev/null; then
     fi
 else
     echo "warn: actionlint not installed; run scripts/tools/install-actionlint.sh" >&2
+fi
+
+# H. zizmor (installed by scripts/tools/install-zizmor.sh): template injection, excessive permissions, unpinned
+#    actions, pull_request_target misuse, Dependabot cooldown. Offline here so make lint is deterministic; the
+#    Workflow lint job also runs the online audits. Settings in .github/zizmor.yml.
+if command -v zizmor >/dev/null; then
+    zizmor --offline --quiet --no-progress . || fail "zizmor reported problems"
+elif [[ -n "${CI:-}" ]]; then
+    fail "zizmor is not installed in CI; run scripts/tools/install-zizmor.sh"
+else
+    echo "warn: zizmor not installed; run scripts/tools/install-zizmor.sh" >&2
+fi
+
+# I. PR gates (S2A-2). The job names are the required status checks in .github/rulesets/main.json.
+DEPREVIEW=.github/workflows/dependency-review.yml
+if [[ -f "$DEPREVIEW" ]]; then
+    grep -qE '^\s+name: Dependency review\s*$' "$DEPREVIEW" || fail "$DEPREVIEW has no job named 'Dependency review'"
+    grep -qE '^\s+-?\s*uses: actions/dependency-review-action@' "$DEPREVIEW" || fail "$DEPREVIEW does not use actions/dependency-review-action"
+    grep -qE '^\s+fail-on-severity: high\s*$' "$DEPREVIEW" || fail "$DEPREVIEW must fail on high (and critical) vulnerabilities"
+    grep -qE '^\s+comment-summary-in-pr: always\s*$' "$DEPREVIEW" || fail "$DEPREVIEW must comment a summary on the PR"
+    # The licence allow-list is .github/licence-allow-list.txt (ADR-019), exactly, in the same order.
+    allowed=$(sed -nE 's/^\s+allow-licenses:\s*(.*)$/\1/p' "$DEPREVIEW" | tr -d ' "' )
+    expected=$(grep -vE '^\s*(#|$)' .github/licence-allow-list.txt | paste -sd, -)
+    [[ "$allowed" == "$expected" ]] \
+        || fail "$DEPREVIEW allow-licenses must be .github/licence-allow-list.txt (expected '$expected', found '$allowed')"
+else
+    fail "$DEPREVIEW is missing"
+fi
+WFLINT=.github/workflows/workflow-lint.yml
+if [[ -f "$WFLINT" ]]; then
+    grep -qE '^\s+name: Workflow lint\s*$' "$WFLINT" || fail "$WFLINT has no job named 'Workflow lint'"
+    grep -qE '^\s+run: make lint-workflows\s*$' "$WFLINT" || fail "$WFLINT does not run 'make lint-workflows'"
+else
+    fail "$WFLINT is missing"
 fi
 
 # D. Dependabot covers every ecosystem we ship.

@@ -22,9 +22,9 @@ todo = @echo "TODO($(1)): $(2)" >&2
 
 .PHONY: help doctor setup hooks build build-backend build-web run dev dev-web \
         test test-unit test-int test-arch test-web test-e2e \
-        lint format format-check api-client api-client-check \
+        lint lint-workflows format format-check api-client api-client-check \
         db-up db-reset migrate migration-add module-new \
-        publish check-dev check-spa check-module-new audit sbom check-sbom verify ai-smoke coverage clean \
+        publish check-dev check-spa check-module-new audit secret-scan sbom check-sbom verify ai-smoke coverage clean \
         event-catalogue scim-sync keycloak-export dast check-github
 
 help:            ## list targets
@@ -84,12 +84,15 @@ lint: format-check   ## C# format check, ESLint, Prettier check, vue-tsc
 	@bash scripts/checks/pnpm-version.sh
 	@bash scripts/checks/make-targets.sh
 	@bash scripts/checks/vscode-config.sh
-	@bash scripts/checks/ci-config.sh
+	@$(MAKE) --no-print-directory lint-workflows
 	@bash scripts/checks/devcontainer-config.sh
 	@bash scripts/checks/keycloak-config.sh
 	@bash scripts/checks/module-outbox-drift.sh
 	cd $(WEB) && pnpm lint
 	cd $(WEB) && pnpm typecheck
+
+lint-workflows:  ## CI configuration rules, actionlint and zizmor over .github (the Workflow lint job)
+	@bash scripts/checks/ci-config.sh
 
 format:          ## apply formatting
 	dotnet format $(SLN)
@@ -140,15 +143,19 @@ check-module-new: ## scaffold a module in a temporary copy: it builds, passes th
 audit:           ## fail on High/Critical vulnerabilities (NuGet incl. transitive, npm)
 	@bash scripts/checks/dependency-audit.sh
 
-sbom:            ## CycloneDX SBOMs of what ships: artifacts/sbom/{backend,frontend}.cdx.json
+sbom:            ## CycloneDX SBOMs and licence report of what ships: artifacts/sbom/{backend,frontend}.cdx.json, licences.csv
 	mkdir -p artifacts/sbom
 	dotnet tool run dotnet-CycloneDX $(HOST)/Crm.Host.csproj -o artifacts/sbom -fn backend.cdx.json -F Json
 	cd $(WEB) && pnpm sbom --sbom-format cyclonedx --prod > $(CURDIR)/artifacts/sbom/frontend.cdx.json
+	@bash scripts/checks/licence-report.sh
+
+secret-scan:     ## gitleaks over the working tree (tracked and untracked, not ignored)
+	@bash scripts/checks/secret-scan.sh
 
 check-sbom:      ## produce the SBOMs and check they are valid CycloneDX listing known components
 	@bash scripts/checks/sbom.sh
 
-verify: lint build test api-client-check audit check-spa check-module-new   ## what CI runs
+verify: lint secret-scan build test api-client-check audit check-spa check-module-new   ## what CI runs
 
 ai-smoke:        ## calls each configured AI provider once (skipped without keys)
 	$(call todo,S2-7,make ai-smoke calls each configured AI provider)
