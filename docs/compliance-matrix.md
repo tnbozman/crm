@@ -49,7 +49,7 @@ Statuses: ☐ planned, ◐ in progress, ● implemented with evidence. Update th
 | Protocol negative tests (SAML wrapping, replay, audience) | S2B-2, S2B-5, S18-2 |
 | PR security gates: dependency vulnerabilities and licence allow-list, workflow lint, read-only workflow tokens, secret scan, licence report (3.4.1–3.4.3, 3.4.8–3.4.9, 3.11.2, 3.14.1) | S2A-2 ([evidence](evidence/s02a/S2A-2-pr-security-gates.md)) |
 | Repository governance and supply chain (rulesets, dependency review, workflow lint, Scorecard, attestations) | S2A-1 to S2A-5, S3-3 |
-| Dynamic testing | S2A-3, S8-7 |
+| Dynamic testing: ZAP baseline on every PR, weekly authenticated API scan (3.11.2, 3.14.1) | S2A-3 ([evidence](evidence/s02a/S2A-3-dast.md)), S8-7 |
 | Insert-only audit | S2-1, S2-2, S3-2 |
 | Log scrubbing, catalogued security events, telemetry | S2-4, S24-6 |
 | Phishing-resistant MFA and Conditional Access | S3-5 |

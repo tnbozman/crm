@@ -1,6 +1,6 @@
 # S2A-3 evidence: dynamic application security testing
 
-Status: complete in code (2026-12-20). The first CI runs are on the PR; the weekly authenticated run needs `main`.
+Status: complete (2026-12-20). The `DAST` job's first CI run, on PR #58, passed: https://github.com/tnbozman/crm/actions/runs/50691115556/job/156418377626. The weekly authenticated run starts once this is on `main`, or can be run by hand.
 Story in [s02a-open-source-devsecops.md](../../sprints/s02a-open-source-devsecops.md#s2a-3-dynamic-application-security-testing-e39).
 
 ## Checks, each seen failing first
