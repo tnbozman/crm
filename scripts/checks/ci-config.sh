@@ -28,6 +28,14 @@ for wf in "${WORKFLOWS[@]}"; do
     done < <(grep -E '^\s*-?\s*uses:' "$wf" || true)
 done
 
+# G. Every workflow's top-level permissions are exactly 'contents: read'; jobs widen only what they need (S2A-2).
+for wf in "${WORKFLOWS[@]}"; do
+    top=$(awk '/^permissions:/ { inblock = 1; sub(/^permissions:[[:space:]]*/, ""); if ($0 != "") print; next }
+               inblock && /^[^[:space:]#]/ { exit }
+               inblock && NF && $1 !~ /^#/ { sub(/[[:space:]]*#.*/, ""); sub(/^[[:space:]]+/, ""); print }' "$wf")
+    [[ "$top" == "contents: read" ]] || fail "$wf: top-level permissions must be exactly 'contents: read' (found: '${top//$'\n'/, }')"
+done
+
 # C. actionlint (installed by scripts/tools/install-actionlint.sh in the devcontainer and CI).
 if command -v actionlint >/dev/null; then
     if [[ ${#WORKFLOWS[@]} -gt 0 ]]; then
