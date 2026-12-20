@@ -643,12 +643,22 @@
       },
       "HealthResponse": {
         "required": [
-          "status"
+          "status",
+          "version"
         ],
         "type": "object",
         "properties": {
           "status": {
             "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "commit": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

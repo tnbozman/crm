@@ -42,7 +42,7 @@ cleanup() {
 trap cleanup EXIT
 
 for _ in $(seq 1 90); do
-    if [[ "$(curl -sk -m 2 https://127.0.0.1:5001/api/v1/health || true)" == '{"status":"ok"}' ]]; then
+    if curl -sk -m 2 https://127.0.0.1:5001/api/v1/health 2>/dev/null | grep '"status":"ok"' >/dev/null; then
         break
     fi
     if ! kill -0 "$HOST_PID" 2>/dev/null; then

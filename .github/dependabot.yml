@@ -4,6 +4,8 @@ version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
+    commit-message:
+      prefix: "build(deps)" # Conventional Commits PR titles (S2A-5)
     schedule:
       interval: weekly
     cooldown:
@@ -29,6 +31,8 @@ updates:
 
   - package-ecosystem: npm
     directory: /src/web
+    commit-message:
+      prefix: "build(deps)" # Conventional Commits PR titles (S2A-5)
     schedule:
       interval: weekly
     cooldown:
@@ -46,6 +50,8 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    commit-message:
+      prefix: "build(deps)" # Conventional Commits PR titles (S2A-5)
     schedule:
       interval: weekly
     cooldown:
@@ -57,5 +63,7 @@ updates:
 
   - package-ecosystem: devcontainers
     directory: /
+    commit-message:
+      prefix: "build(deps)" # Conventional Commits PR titles (S2A-5)
     schedule:
       interval: weekly

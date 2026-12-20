@@ -27,7 +27,7 @@ cleanup() {
 trap cleanup EXIT
 
 for _ in $(seq 1 120); do
-    if [[ "$(curl -s -m 2 http://127.0.0.1:5173/api/v1/health || true)" == '{"status":"ok"}' ]]; then
+    if curl -s -m 2 http://127.0.0.1:5173/api/v1/health 2>/dev/null | grep '"status":"ok"' >/dev/null; then
         echo "dev-smoke: make dev serves /api/v1/health through the Vite proxy."
         exit 0
     fi

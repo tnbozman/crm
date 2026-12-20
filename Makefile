@@ -87,6 +87,8 @@ lint: format-check   ## C# format check, ESLint, Prettier check, vue-tsc
 	@$(MAKE) --no-print-directory lint-workflows
 	@bash scripts/checks/github-settings.sh --policy-only
 	@bash scripts/checks/zap-results-test.sh
+	@bash scripts/checks/pr-title-test.sh
+	@bash scripts/checks/release-notes-test.sh
 	@bash scripts/checks/devcontainer-config.sh
 	@bash scripts/checks/keycloak-config.sh
 	@bash scripts/checks/module-outbox-drift.sh
@@ -129,8 +131,8 @@ migration-add:   ## make migration-add module=Directory name=AddOrganisation
 module-new:      ## scaffold a module: make module-new name=Directory
 	@bash scripts/new-module.sh "$(name)"
 
-publish:         ## publish the host (includes wwwroot)
-	dotnet publish $(HOST) -c Release -o artifacts/publish
+publish:         ## publish the host (includes wwwroot); VERSION=1.2.3 stamps a release version (default 0.0.0-dev)
+	dotnet publish $(HOST) -c Release -o artifacts/publish -p:Version=$(or $(VERSION),0.0.0-dev)
 
 check-dev:       ## smoke test make dev (needs ports 5001 and 5173 free; not part of verify)
 	@bash scripts/checks/dev-smoke.sh

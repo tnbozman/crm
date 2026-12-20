@@ -1,0 +1,25 @@
+# PR title (S2A-5): titles are Conventional Commits headers, because squash merges use them as commit subjects and
+# release notes are grouped by their type. The title is untrusted input, so it reaches the script through env only.
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    name: PR title
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Title is a Conventional Commits header
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: bash scripts/checks/pr-title.sh "$TITLE"

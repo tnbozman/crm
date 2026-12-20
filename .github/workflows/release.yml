@@ -1,0 +1,166 @@
+# Release (S2A-5, ADR-019): a maintainer pushes a SemVer tag vX.Y.Z on a commit of main (the tag ruleset lets only
+# admins create v* tags). The build job rebuilds from the tag with the full gate and packages exactly: the publish zip,
+# the CycloneDX SBOMs, the licence report and SHA256SUMS. The release job, the only one that can mint OIDC tokens and
+# write attestations, attests the zip (build provenance, and the SBOMs) and creates the GitHub release.
+# Verify a release with scripts/checks/verify-release.sh <tag>; S3-3 deploys only what passes it.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.ref_name }}
+      CRM_DB_HOST: localhost
+      CRM_DB_USER: postgres
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the tag-on-main check and the release notes read history
+
+      - name: The tag is vX.Y.Z on a commit of main
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG is not vMAJOR.MINOR.PATCH"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG is not on main"; exit 1; }
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false # never restore a cache into a release build
+
+      - name: Enable pnpm (packageManager in src/web/package.json)
+        run: corepack enable
+
+      - name: Install actionlint, zizmor and gitleaks (pinned, checksum-verified)
+        run: |
+          scripts/tools/install-actionlint.sh "$HOME/.local/bin"
+          scripts/tools/install-zizmor.sh "$HOME/.local/bin"
+          scripts/tools/install-gitleaks.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # As in ci.yml: per-run masked passwords, no stored secrets.
+      - name: Start PostgreSQL
+        run: |
+          password="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "CRM_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker run -d --name db -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD="$password" postgres:18
+          for _ in $(seq 1 60); do
+            docker exec db pg_isready -U postgres -h localhost >/dev/null 2>&1 && { echo "PostgreSQL ready"; exit 0; }
+            sleep 2
+          done
+          docker logs db; exit 1
+
+      - name: Start Keycloak
+        run: |
+          password="Ci-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "CRM_KEYCLOAK_URL=http://localhost:8080" >> "$GITHUB_ENV"
+          docker run -d --name keycloak -p 127.0.0.1:8080:8080 \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD="$password" \
+            -e KC_HOSTNAME=http://localhost:8080 -e KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true -e KC_HEALTH_ENABLED=true \
+            -v "$GITHUB_WORKSPACE/.devcontainer/keycloak:/opt/keycloak/data/import:ro" \
+            quay.io/keycloak/keycloak:26.8.2 start-dev --import-realm
+          for _ in $(seq 1 90); do
+            if docker exec keycloak bash -c 'exec 3<>/dev/tcp/localhost/9000 && printf "GET /health/ready HTTP/1.0\r\n\r\n" >&3 && head -1 <&3' 2>/dev/null | grep -q " 200"; then
+              echo "Keycloak ready"; exit 0
+            fi
+            sleep 2
+          done
+          docker logs keycloak; exit 1
+
+      - name: Restore
+        run: make setup
+
+      - name: Verify (the same gate as every PR)
+        run: make verify
+
+      - name: Publish, stamped with the release version and commit
+        run: |
+          rm -rf artifacts/publish
+          make publish VERSION="${TAG#v}"
+          bash scripts/checks/version-stamp.sh artifacts/publish "${TAG#v}" "$GITHUB_SHA"
+
+      - name: SBOMs and licence report
+        run: make sbom
+
+      - name: Package the release assets
+        run: |
+          mkdir -p artifacts/release
+          (cd artifacts/publish && zip -qr "../release/crm-$TAG.zip" .)
+          cp artifacts/sbom/backend.cdx.json "artifacts/release/crm-$TAG-backend.cdx.json"
+          cp artifacts/sbom/frontend.cdx.json "artifacts/release/crm-$TAG-frontend.cdx.json"
+          cp artifacts/sbom/licences.csv "artifacts/release/crm-$TAG-licences.csv"
+          (cd artifacts/release && sha256sum -- * > SHA256SUMS)
+          bash scripts/release-notes.sh "$TAG" > artifacts/release-notes.md
+          ls -l artifacts/release
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            artifacts/release/
+            artifacts/release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Attest and release
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # Sigstore signing through GitHub's OIDC token
+      attestations: write # store the attestations
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: artifacts
+
+      - name: Assets match their checksums
+        working-directory: artifacts/release
+        run: sha256sum --check --strict SHA256SUMS
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: artifacts/release/crm-${{ github.ref_name }}.zip
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: artifacts/release/crm-${{ github.ref_name }}.zip
+          sbom-path: artifacts/release/crm-${{ github.ref_name }}-backend.cdx.json
+
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: artifacts/release/crm-${{ github.ref_name }}.zip
+          sbom-path: artifacts/release/crm-${{ github.ref_name }}-frontend.cdx.json
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh release create "$TAG" artifacts/release/* --repo "$REPO" --verify-tag --title "$TAG" --notes-file artifacts/release-notes.md

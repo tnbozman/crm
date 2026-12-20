@@ -115,6 +115,35 @@ else
     fail "$DAST is missing"
 fi
 
+# M. PR titles are Conventional Commits (S2A-5); Dependabot's titles follow it too.
+PRTITLE=.github/workflows/pr-title.yml
+if [[ -f "$PRTITLE" ]]; then
+    grep -qE '^\s+name: PR title\s*$' "$PRTITLE" || fail "$PRTITLE has no job named 'PR title'"
+    grep -qE 'scripts/checks/pr-title\.sh "\$TITLE"' "$PRTITLE" || fail "$PRTITLE does not run pr-title.sh on the title (through an env variable)"
+else
+    fail "$PRTITLE is missing"
+fi
+[[ $(grep -cE '^\s+prefix: "?build\(deps\)"?' "$DEPENDABOT") -eq $(grep -cE '^\s+-\s+package-ecosystem:' "$DEPENDABOT") ]] \
+    || fail "$DEPENDABOT: every ecosystem needs commit-message prefix build(deps), so its PR titles pass the PR-title check"
+
+# N. Releases (S2A-5): only v* tags; make verify and a stamped make publish; attestations made by one job that alone
+#    holds id-token: write and attestations: write.
+RELEASE=.github/workflows/release.yml
+if [[ -f "$RELEASE" ]]; then
+    grep -qE "^\s+tags: \[\"v\*\"\]\s*$" "$RELEASE" || fail "$RELEASE must run only on v* tags"
+    grep -qE '^\s+branches:' "$RELEASE" && fail "$RELEASE must not run on branch pushes"
+    for step in 'make verify' 'make publish VERSION=' 'make sbom' 'scripts/checks/version-stamp.sh' 'scripts/release-notes.sh'; do
+        grep -qF "$step" "$RELEASE" || fail "$RELEASE does not run '$step'"
+    done
+    grep -qE 'uses: actions/attest-build-provenance@' "$RELEASE" || fail "$RELEASE has no build-provenance attestation"
+    grep -qE '^\s+sbom-path:' "$RELEASE" || fail "$RELEASE has no SBOM attestation"
+    for permission in 'id-token: write' 'attestations: write'; do
+        [[ $(grep -cE "^\s+$permission" "$RELEASE") -eq 1 ]] || fail "$RELEASE must grant '$permission' to exactly one job"
+    done
+else
+    fail "$RELEASE is missing"
+fi
+
 # D. Dependabot covers every ecosystem we ship.
 for ecosystem in nuget npm github-actions devcontainers; do
     grep -qE "package-ecosystem:\s*\"?$ecosystem\"?" "$DEPENDABOT" 2>/dev/null \
